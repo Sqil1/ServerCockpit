@@ -23,6 +23,14 @@ class SystemMonitoringServiceTest extends TestCase
         $this->assertEquals('0 B', $result);
     }
 
+    /**
+     * Après un redémarrage du serveur, les compteurs repartent de zéro et l'écart devient négatif.
+     */
+    public function testFormatBytesNeverGoesBelowZero(): void
+    {
+        $this->assertEquals('0 B', $this->service->formatBytes(-2048));
+    }
+
     public function testFormatBytesWithKilobytes(): void
     {
         $result = $this->service->formatBytes(1024);
