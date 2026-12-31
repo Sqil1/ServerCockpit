@@ -7,6 +7,8 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AuditLogRepository::class)]
+#[ORM\Index(name: 'IDX_AUDIT_LOG_CREATED_AT', columns: ['created_at'])]
+#[ORM\Index(name: 'IDX_AUDIT_LOG_ACTION_CREATED_AT', columns: ['action', 'created_at'])]
 class AuditLog
 {
     #[ORM\Id]

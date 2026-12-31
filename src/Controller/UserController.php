@@ -10,7 +10,7 @@ use App\Exception\AccountRuleException;
 use App\Form\UserType;
 use App\Repository\UserRepository;
 use App\Service\AccountManager;
-use Knp\Component\Pager\PaginatorInterface;
+use App\Service\ListPaginator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
@@ -32,7 +32,7 @@ final class UserController extends AbstractController
     }
 
     #[Route(name: 'app_user_index', methods: ['GET'])]
-    public function index(Request $request, UserRepository $userRepository, PaginatorInterface $paginator): Response
+    public function index(Request $request, UserRepository $userRepository, ListPaginator $paginator): Response
     {
         $search = $request->query->get('search');
         $role = $request->query->get('role');
@@ -46,7 +46,7 @@ final class UserController extends AbstractController
 
         $users = $paginator->paginate(
             $userRepository->findBySearchQuery($search, $role, $isActive),
-            $request->query->getInt('page', 1),
+            $request,
             10
         );
 

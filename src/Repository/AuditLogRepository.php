@@ -4,7 +4,9 @@ namespace App\Repository;
 
 use App\Data\AuditLogSearchData;
 use App\Entity\AuditLog;
+use App\Enum\AuditAction;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -13,6 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class AuditLogRepository extends ServiceEntityRepository
 {
+    private const PURGE_BATCH = 5000;
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, AuditLog::class);
@@ -28,7 +32,11 @@ class AuditLogRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder('a')
             ->leftJoin('a.user', 'u')
-            ->orderBy('a.createdAt', 'DESC');
+            // Charge l'auteur en même temps : sinon, une requête de plus par ligne.
+            ->addSelect('u')
+            ->orderBy('a.createdAt', 'DESC')
+            // Plusieurs lignes par seconde : sans second critère, une ligne pourrait changer de page.
+            ->addOrderBy('a.id', 'DESC');
 
         if ($search->action) {
             $qb->andWhere('a.action = :action')
@@ -79,5 +87,46 @@ class AuditLogRepository extends ServiceEntityRepository
             ->getSingleColumnResult();
 
         return $result;
+    }
+
+    public function countBefore(\DateTimeImmutable $limit, bool $pageViews): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(*) FROM audit_log WHERE '.$this->purgeCondition($pageViews),
+            $this->purgeParameters($limit),
+            ['limit' => Types::DATETIME_IMMUTABLE],
+        );
+    }
+
+    /**
+     * Efface par petits paquets, pour ne pas bloquer l'écriture du journal pendant ce temps.
+     */
+    public function deleteBefore(\DateTimeImmutable $limit, bool $pageViews): int
+    {
+        $total = 0;
+
+        do {
+            $deleted = (int) $this->getEntityManager()->getConnection()->executeStatement(
+                'DELETE FROM audit_log WHERE '.$this->purgeCondition($pageViews).' LIMIT '.self::PURGE_BATCH,
+                $this->purgeParameters($limit),
+                ['limit' => Types::DATETIME_IMMUTABLE],
+            );
+            $total += $deleted;
+        } while (self::PURGE_BATCH === $deleted);
+
+        return $total;
+    }
+
+    private function purgeCondition(bool $pageViews): string
+    {
+        return 'action '.($pageViews ? '=' : '<>').' :pageView AND created_at < :limit';
+    }
+
+    /**
+     * @return array{pageView: string, limit: \DateTimeImmutable}
+     */
+    private function purgeParameters(\DateTimeImmutable $limit): array
+    {
+        return ['pageView' => AuditAction::PageView->value, 'limit' => $limit];
     }
 }

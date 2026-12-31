@@ -1,20 +1,27 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\EventListener;
 
-use App\Entity\AuditLog;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Enum\AuditAction;
+use App\Service\AuditLogger;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-class PageVisitSubscriber implements EventSubscriberInterface
+/**
+ * Note les pages vues par une personne connectée.
+ */
+final class PageVisitSubscriber implements EventSubscriberInterface
 {
+    private const IGNORED_ROUTES = ['app_login', 'app_logout'];
+
     public function __construct(
-        private EntityManagerInterface $entityManager,
-        private Security $security,
+        private readonly AuditLogger $auditLogger,
+        private readonly Security $security,
     ) {
     }
 
@@ -31,8 +38,8 @@ class PageVisitSubscriber implements EventSubscriberInterface
         $response = $event->getResponse();
         $route = $request->attributes->get('_route');
 
-        $ignoredRoutes = ['_wdt', '_profiler', 'app_login', 'app_logout'];
-        if (!$route || in_array($route, $ignoredRoutes) || str_starts_with($route, '_')) {
+        // Les routes qui commencent par « _ » sont celles des outils de Symfony.
+        if (!$route || \in_array($route, self::IGNORED_ROUTES, true) || str_starts_with($route, '_')) {
             return;
         }
 
@@ -45,16 +52,12 @@ class PageVisitSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $auditLog = new AuditLog();
-        $auditLog->setAction('PAGE_VIEW');
-        $auditLog->setEntityType('Page');
-        $auditLog->setEntityId(null);
-        $auditLog->setUser($user);
-        $auditLog->setDescription($route.' ('.$request->getPathInfo().')');
-        $auditLog->setIpAddress($request->getClientIp());
-        $auditLog->setUserAgent($request->headers->get('User-Agent'));
-
-        $this->entityManager->persist($auditLog);
-        $this->entityManager->flush();
+        $this->auditLogger->log(
+            AuditAction::PageView,
+            'Page',
+            description: $route.' ('.$request->getPathInfo().')',
+            user: $user,
+            request: $request,
+        );
     }
 }

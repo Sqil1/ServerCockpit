@@ -81,6 +81,8 @@ class AuditLogSearchType extends AbstractType
             'data_class' => AuditLogSearchData::class,
             'method' => 'GET',
             'csrf_protection' => false,
+            // L'adresse contient aussi le numéro de page, qui n'est pas un filtre.
+            'allow_extra_fields' => true,
         ]);
     }
 
