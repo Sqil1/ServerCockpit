@@ -5,11 +5,11 @@ namespace App\EventListener;
 use App\Entity\AuditLog;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Events;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -21,8 +21,9 @@ class AuditSubscriber
     public function __construct(
         private Security $security,
         private RequestStack $requestStack,
-        private EntityManagerInterface $entityManager
-    ) {}
+        private EntityManagerInterface $entityManager,
+    ) {
+    }
 
     public function postPersist(PostPersistEventArgs $args): void
     {
@@ -101,6 +102,7 @@ class AuditSubscriber
     private function getEntityName(object $entity): string
     {
         $className = get_class($entity);
+
         return substr($className, strrpos($className, '\\') + 1);
     }
 

@@ -1,9 +1,9 @@
 <?php
 
-$file = __DIR__ . '/../var/proc/net/dev';
+$file = __DIR__.'/../var/proc/net/dev';
 
 if (!file_exists($file)) {
-    die("❌ Fichier $file introuvable\n");
+    exit("❌ Fichier $file introuvable\n");
 }
 
 $lines = file($file);
@@ -16,7 +16,7 @@ foreach ($lines as $index => $line) {
         continue;
     }
 
-    if (trim($line) === '') {
+    if ('' === trim($line)) {
         $newLines[] = $line;
         continue;
     }
@@ -31,10 +31,10 @@ foreach ($lines as $index => $line) {
     $stats = preg_split('/\s+/', trim($parts[1]));
 
     // Incrémenter RX/TX (simule du trafic)
-    $stats[0] = (int)$stats[0] + rand(1000, 100000);  // RX bytes
-    $stats[8] = (int)$stats[8] + rand(500, 50000);    // TX bytes
+    $stats[0] = (int) $stats[0] + rand(1000, 100000);  // RX bytes
+    $stats[8] = (int) $stats[8] + rand(500, 50000);    // TX bytes
 
-    $newLines[] = $name . ': ' . implode(' ', $stats) . "\n";
+    $newLines[] = $name.': '.implode(' ', $stats)."\n";
 }
 
 file_put_contents($file, implode('', $newLines));

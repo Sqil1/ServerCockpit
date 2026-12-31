@@ -9,15 +9,15 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class AuditLogSearchType extends AbstractType
 {
     public function __construct(
-        private AuditLogRepository $auditLogRepository
-    ) {}
+        private AuditLogRepository $auditLogRepository,
+    ) {
+    }
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -60,6 +60,7 @@ class AuditLogSearchType extends AbstractType
         foreach ($actions as $action) {
             $choices[$action] = $action;
         }
+
         return $choices;
     }
 
@@ -70,6 +71,7 @@ class AuditLogSearchType extends AbstractType
         foreach ($types as $type) {
             $choices[$type] = $type;
         }
+
         return $choices;
     }
 

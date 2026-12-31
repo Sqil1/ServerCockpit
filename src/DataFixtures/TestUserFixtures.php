@@ -10,8 +10,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 class TestUserFixtures extends Fixture
 {
     public function __construct(
-        private UserPasswordHasherInterface $passwordHasher
-    ) {}
+        private UserPasswordHasherInterface $passwordHasher,
+    ) {
+    }
 
     public function load(ObjectManager $manager): void
     {
@@ -33,7 +34,6 @@ class TestUserFixtures extends Fixture
 
         $manager->persist($admin);
 
-
         $user = new User();
         $user->setUsername('user');
         $user->setEmail('user@example.com');
@@ -51,7 +51,6 @@ class TestUserFixtures extends Fixture
         $user->setLoginAttempts(0);
 
         $manager->persist($user);
-
 
         $manager->flush();
     }

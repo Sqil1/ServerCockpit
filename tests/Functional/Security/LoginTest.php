@@ -7,7 +7,6 @@ use App\Tests\Support\FunctionalTestCase;
 
 class LoginTest extends FunctionalTestCase
 {
-
     public function testLoginSuccessful(): void
     {
         // ARRANGE
@@ -63,7 +62,6 @@ class LoginTest extends FunctionalTestCase
 
         $entityManager = static::getContainer()->get('doctrine')->getManager();
         $entityManager->flush();
-
 
         $crawler = $client->request('GET', '/login');
 

@@ -15,7 +15,8 @@ class PageVisitSubscriber implements EventSubscriberInterface
     public function __construct(
         private EntityManagerInterface $entityManager,
         private Security $security,
-    ) {}
+    ) {
+    }
 
     public static function getSubscribedEvents(): array
     {
@@ -49,7 +50,7 @@ class PageVisitSubscriber implements EventSubscriberInterface
         $auditLog->setEntityType('Page');
         $auditLog->setEntityId(null);
         $auditLog->setUser($user);
-        $auditLog->setDescription($route . ' (' . $request->getPathInfo() . ')');
+        $auditLog->setDescription($route.' ('.$request->getPathInfo().')');
         $auditLog->setIpAddress($request->getClientIp());
         $auditLog->setUserAgent($request->headers->get('User-Agent'));
 

@@ -21,7 +21,7 @@ class CreateAdminCommand extends Command
     public function __construct(
         private EntityManagerInterface $entityManager,
         private UserPasswordHasherInterface $passwordHasher,
-        private ValidatorInterface $validator
+        private ValidatorInterface $validator,
     ) {
         parent::__construct();
     }
@@ -37,6 +37,7 @@ class CreateAdminCommand extends Command
             if (empty($value) || !filter_var($value, FILTER_VALIDATE_EMAIL)) {
                 throw new \Exception('Veuillez saisir un email valide');
             }
+
             return $value;
         });
 
@@ -44,6 +45,7 @@ class CreateAdminCommand extends Command
             if (empty($value) || strlen($value) < 3) {
                 throw new \Exception('Le nom d\'utilisateur doit faire au moins 3 caractères');
             }
+
             return $value;
         });
 
@@ -54,6 +56,7 @@ class CreateAdminCommand extends Command
             if (empty($value) || strlen($value) < 6) {
                 throw new \Exception('Le mot de passe doit faire au moins 6 caractères');
             }
+
             return $value;
         });
 
@@ -61,6 +64,7 @@ class CreateAdminCommand extends Command
 
         if ($password !== $confirmPassword) {
             $io->error('Les mots de passe ne correspondent pas');
+
             return Command::FAILURE;
         }
 
@@ -70,6 +74,7 @@ class CreateAdminCommand extends Command
 
         if ($existingUser) {
             $io->error('Un utilisateur avec cet email existe déjà');
+
             return Command::FAILURE;
         }
 
@@ -78,6 +83,7 @@ class CreateAdminCommand extends Command
 
         if ($existingUsername) {
             $io->error('Ce nom d\'utilisateur est déjà pris');
+
             return Command::FAILURE;
         }
 
@@ -100,6 +106,7 @@ class CreateAdminCommand extends Command
             foreach ($errors as $error) {
                 $io->error($error->getMessage());
             }
+
             return Command::FAILURE;
         }
 
@@ -112,7 +119,7 @@ class CreateAdminCommand extends Command
             "Email: {$email}",
             "Username: {$username}",
             "Nom: {$user->getFullName()}",
-            "Rôles: " . implode(', ', $user->getRoles())
+            'Rôles: '.implode(', ', $user->getRoles()),
         ]);
 
         $io->note('Vous pouvez maintenant vous connecter avec ces identifiants.');

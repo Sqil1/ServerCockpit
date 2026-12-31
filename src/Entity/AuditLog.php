@@ -63,6 +63,7 @@ class AuditLog
     public function setAction(string $action): static
     {
         $this->action = $action;
+
         return $this;
     }
 
@@ -74,6 +75,7 @@ class AuditLog
     public function setEntityType(?string $entityType): static
     {
         $this->entityType = $entityType;
+
         return $this;
     }
 
@@ -85,6 +87,7 @@ class AuditLog
     public function setEntityId(?int $entityId): static
     {
         $this->entityId = $entityId;
+
         return $this;
     }
 
@@ -96,6 +99,7 @@ class AuditLog
     public function setUser(?User $user): static
     {
         $this->user = $user;
+
         return $this;
     }
 
@@ -107,6 +111,7 @@ class AuditLog
     public function setOldData(?array $oldData): static
     {
         $this->oldData = $oldData;
+
         return $this;
     }
 
@@ -118,6 +123,7 @@ class AuditLog
     public function setNewData(?array $newData): static
     {
         $this->newData = $newData;
+
         return $this;
     }
 
@@ -129,6 +135,7 @@ class AuditLog
     public function setIpAddress(?string $ipAddress): static
     {
         $this->ipAddress = $ipAddress;
+
         return $this;
     }
 
@@ -140,6 +147,7 @@ class AuditLog
     public function setUserAgent(?string $userAgent): static
     {
         $this->userAgent = $userAgent;
+
         return $this;
     }
 
@@ -151,6 +159,7 @@ class AuditLog
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
         return $this;
     }
 
@@ -162,6 +171,7 @@ class AuditLog
     public function setCreatedAt(\DateTimeImmutable $createdAt): static
     {
         $this->createdAt = $createdAt;
+
         return $this;
     }
 }
