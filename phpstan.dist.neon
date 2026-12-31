@@ -1,0 +1,13 @@
+includes:
+    # Erreurs anciennes. Ce fichier ne doit jamais grandir.
+    - phpstan-baseline.neon
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - src
+        - migrations
+        - tests
+        - bin/controle-secrets.php
