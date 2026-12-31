@@ -35,7 +35,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
-     * Recherche des utilisateurs avec filtres
+     * Recherche des utilisateurs avec filtres.
      */
     public function findBySearchQuery(?string $search = null, ?string $role = null, ?string $isActive = null): QueryBuilder
     {
@@ -44,12 +44,12 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
         if ($search) {
             $qb->andWhere('u.email LIKE :search OR u.username LIKE :search OR u.firstName LIKE :search OR u.lastName LIKE :search')
-                ->setParameter('search', '%' . $search . '%');
+                ->setParameter('search', '%'.$search.'%');
         }
 
         if ($role) {
             $qb->andWhere('u.roles LIKE :role')
-                ->setParameter('role', '%' . $role . '%');
+                ->setParameter('role', '%'.$role.'%');
         }
 
         if ($isActive) {

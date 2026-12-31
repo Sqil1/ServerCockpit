@@ -4,7 +4,7 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "require": {
-        "php": ">=8.1",
+        "php": ">=8.2",
         "ext-ctype": "*",
         "ext-iconv": "*",
         "doctrine/dbal": "^3",
@@ -15,7 +15,6 @@
         "phpdocumentor/reflection-docblock": "^5.6",
         "phpstan/phpdoc-parser": "^2.3",
         "symfony/asset": "6.4.*",
-        "symfony/asset-mapper": "6.4.*",
         "symfony/console": "6.4.*",
         "symfony/doctrine-messenger": "6.4.*",
         "symfony/dotenv": "6.4.*",
@@ -52,7 +51,10 @@
             "symfony/flex": true,
             "symfony/runtime": true
         },
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2.0"
+        }
     },
     "autoload": {
         "psr-4": {
@@ -76,14 +78,38 @@
     "scripts": {
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install %PUBLIC_DIR%": "symfony-cmd",
-            "importmap:install": "symfony-cmd"
+            "assets:install %PUBLIC_DIR%": "symfony-cmd"
         },
         "post-install-cmd": [
             "@auto-scripts"
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "qa:style": "php-cs-fixer fix --dry-run --diff",
+        "qa:style:corriger": "php-cs-fixer fix",
+        "qa:phpstan": "phpstan analyse --memory-limit=512M",
+        "qa:lint": [
+            "@php bin/console lint:container",
+            "@php bin/console lint:twig templates",
+            "@php bin/console lint:yaml config compose.yaml --parse-tags"
+        ],
+        "qa:tests": "@php bin/phpunit",
+        "qa:base": "@php bin/console doctrine:schema:validate --env=test",
+        "qa:failles": [
+            "@composer audit",
+            "npm audit --omit=dev"
+        ],
+        "qa:secrets": "@php bin/controle-secrets.php",
+        "qa": [
+            "Composer\\Config::disableProcessTimeout",
+            "@qa:style",
+            "@qa:phpstan",
+            "@qa:lint",
+            "@qa:tests",
+            "@qa:base",
+            "@qa:failles",
+            "@qa:secrets"
         ]
     },
     "conflict": {
@@ -97,6 +123,10 @@
     },
     "require-dev": {
         "doctrine/doctrine-fixtures-bundle": "^4.3",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "phpstan/phpstan": "^2",
+        "phpstan/phpstan-doctrine": "^2",
+        "phpstan/phpstan-symfony": "^2",
         "phpunit/phpunit": "^11.5",
         "symfony/browser-kit": "6.4.*",
         "symfony/css-selector": "6.4.*",
@@ -104,5 +134,9 @@
         "symfony/maker-bundle": "^1.0",
         "symfony/stopwatch": "6.4.*",
         "symfony/web-profiler-bundle": "6.4.*"
+    },
+    "scripts-descriptions": {
+        "qa": "Lance tous les contrôles, dans l'ordre. S'arrête au premier échec.",
+        "qa:style:corriger": "Remet le code en forme."
     }
 }

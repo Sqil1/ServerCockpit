@@ -1,20 +1,46 @@
+# Environnement de développement. Ports ouverts sur 127.0.0.1 seulement.
+name: servercockpit
 
 services:
-###> doctrine/doctrine-bundle ###
-  database:
-    image: postgres:${POSTGRES_VERSION:-16}-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-app}
-      # You should definitely change the password in production
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
-      POSTGRES_USER: ${POSTGRES_USER:-app}
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    # Même identité que le compte Linux : les fichiers créés lui appartiennent.
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    ports:
+      - "127.0.0.1:${APP_PORT:-18090}:8080"
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/postgresql/data:rw
-###< doctrine/doctrine-bundle ###
+      - .:/app
+    depends_on:
+      database:
+        condition: service_healthy
+      database_test:
+        condition: service_healthy
+
+  database:
+    image: mariadb:10.11
+    # MARIADB_DATABASE, MARIADB_USER, MARIADB_PASSWORD et MARIADB_ROOT_PASSWORD
+    env_file: .env.local
+    volumes:
+      - database_data:/var/lib/mysql
+    healthcheck: &sante
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # Base jetable, en mémoire, réservée aux tests. Valeurs fictives, aucun port ouvert.
+  database_test:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: servercockpit_test
+      MARIADB_USER: test
+      MARIADB_PASSWORD: test
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck: *sante
 
 volumes:
-###> doctrine/doctrine-bundle ###
   database_data:
-###< doctrine/doctrine-bundle ###

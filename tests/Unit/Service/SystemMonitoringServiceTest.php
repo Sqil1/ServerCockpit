@@ -4,7 +4,6 @@ namespace App\Tests\Unit\Service;
 
 use App\Service\SystemMonitoringService;
 use PHPUnit\Framework\TestCase;
-use Psr\Cache\CacheItemPoolInterface;
 
 class SystemMonitoringServiceTest extends TestCase
 {
@@ -12,12 +11,9 @@ class SystemMonitoringServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $cacheMock = $this->createMock(CacheItemPoolInterface::class);
-
         $this->service = new SystemMonitoringService(
             '/fake/proc',
-            '/fake/os-release',
-            $cacheMock
+            '/fake/os-release'
         );
     }
 

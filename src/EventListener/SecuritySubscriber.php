@@ -11,14 +11,12 @@ use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
-
 class SecuritySubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private RequestStack           $requestStack
-    )
-    {
+        private RequestStack $requestStack,
+    ) {
     }
 
     public static function getSubscribedEvents(): array
@@ -55,7 +53,7 @@ class SecuritySubscriber implements EventSubscriberInterface
         $request = $event->getRequest();
         $email = $request->request->get('_username');
 
-        $this->createLog('LOGIN_FAILED', null, 'Tentative échouée : ' . $email);
+        $this->createLog('LOGIN_FAILED', null, 'Tentative échouée : '.$email);
     }
 
     private function createLog(string $action, ?User $user, string $description): void

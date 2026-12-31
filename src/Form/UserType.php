@@ -19,7 +19,7 @@ class UserType extends AbstractType
         $builder
             ->add('email', EmailType::class, [
                 'label' => 'Email',
-                'attr' => ['placeholder' => 'exemple@domaine.com']
+                'attr' => ['placeholder' => 'exemple@domaine.com'],
             ])
             ->add('plainPassword', PasswordType::class, [
                 'label' => 'Mot de passe',
@@ -72,7 +72,7 @@ class UserType extends AbstractType
                 'label' => 'Mot de passe',
                 'mapped' => false,
                 'required' => $options['is_new'],
-                'attr' => ['placeholder' => $options['is_new'] ? 'Mot de passe' : 'Laisser vide pour ne pas changer']
+                'attr' => ['placeholder' => $options['is_new'] ? 'Mot de passe' : 'Laisser vide pour ne pas changer'],
             ])
         ;
     }

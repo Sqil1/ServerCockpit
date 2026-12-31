@@ -13,8 +13,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class DashboardController extends AbstractController
 {
     public function __construct(
-        private readonly SystemMonitoringService $monitoringService
-    ) {}
+        private readonly SystemMonitoringService $monitoringService,
+    ) {
+    }
 
     #[Route('/', name: 'index')]
     public function index(): Response
@@ -33,15 +34,15 @@ class DashboardController extends AbstractController
             return $this->render('dashboard/dashboard.html.twig', [
                 'system_info' => $systemInfo,
                 'initial_data' => $initialData,
-                'page_title' => 'Dashboard - ServerCockpit'
+                'page_title' => 'Dashboard - ServerCockpit',
             ]);
         } catch (\Exception $e) {
-            $this->addFlash('error', 'Erreur lors du chargement: ' . $e->getMessage());
+            $this->addFlash('error', 'Erreur lors du chargement: '.$e->getMessage());
 
             return $this->render('dashboard/dashboard.html.twig', [
                 'system_info' => null,
                 'initial_data' => null,
-                'page_title' => 'Dashboard - ServerCockpit'
+                'page_title' => 'Dashboard - ServerCockpit',
             ]);
         }
     }
@@ -60,7 +61,7 @@ class DashboardController extends AbstractController
                 'load' => $this->monitoringService->getLoadAverage(),
                 'system' => $this->monitoringService->getSystemInfo(),
                 'timestamp' => time(),
-                'server_time' => date('Y-m-d H:i:s')
+                'server_time' => date('Y-m-d H:i:s'),
             ];
 
             $response = $this->json($stats);
@@ -71,7 +72,7 @@ class DashboardController extends AbstractController
             return $this->json([
                 'error' => true,
                 'message' => 'Impossible de récupérer les statistiques système',
-                'details' => $e->getMessage()
+                'details' => $e->getMessage(),
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -85,7 +86,7 @@ class DashboardController extends AbstractController
             'status' => 'ok',
             'timestamp' => time(),
             'server' => gethostname(),
-            'php_version' => PHP_VERSION
+            'php_version' => PHP_VERSION,
         ]);
     }
 }

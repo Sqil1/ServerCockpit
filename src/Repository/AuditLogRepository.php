@@ -52,8 +52,9 @@ class AuditLogRepository extends ServiceEntityRepository
 
         if ($search->dateTo) {
             $qb->andWhere('a.createdAt <= :dateTo')
-                ->setParameter('dateTo', $search->dateTo->format('Y-m-d') . ' 23:59:59');
+                ->setParameter('dateTo', $search->dateTo->format('Y-m-d').' 23:59:59');
         }
+
         return $qb;
     }
 

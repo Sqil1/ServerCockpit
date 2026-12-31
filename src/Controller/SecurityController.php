@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Controller;
 
 use App\Repository\UserRepository;
@@ -14,7 +15,7 @@ class SecurityController extends AbstractController
     public function login(
         AuthenticationUtils $authenticationUtils,
         UserRepository $userRepository,
-        AuthenticationMessageService $messageService
+        AuthenticationMessageService $messageService,
     ): Response {
         $error = $authenticationUtils->getLastAuthenticationError();
         $lastUsername = $authenticationUtils->getLastUsername();
@@ -22,7 +23,7 @@ class SecurityController extends AbstractController
         $errorMessage = null;
         if ($error) {
             $user = $lastUsername ? $userRepository->findOneBy(['email' => strtolower(trim($lastUsername))]) : null;
-            $errorMessage = $messageService->getErrorMessage($error->getMessageKey(),$user);
+            $errorMessage = $messageService->getErrorMessage($error->getMessageKey(), $user);
         }
 
         return $this->render('security/login.html.twig', [

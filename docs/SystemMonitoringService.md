@@ -13,18 +13,17 @@ Service Symfony qui lit les métriques système depuis `/proc` (Linux) et fourni
 | `getCpuUsage()` | `/proc/stat` | Oui (2s) | Utilisation CPU globale + par cœur |
 | `getMemoryUsage()` | `/proc/meminfo` | Non | Utilisation RAM instantanée |
 | `getDiskUsage($path)` | `disk_*_space()` | Non | Utilisation disque pour un chemin |
+| `getNetworkStats()` | `/proc/net/dev` | Oui (2s) | Débit par interface |
+| `getLoadAverage()` | `/proc/loadavg`, `/proc/cpuinfo` | Non | Charge sur 1, 5 et 15 minutes |
+| `getSystemInfo()` | `/proc/uptime`, `/proc/cpuinfo`, `os-release` | Non | Nom, système, noyau, durée de fonctionnement |
 
-### Système de cache CPU
+### Calcul des écarts (processeur et réseau)
 
-Le CPU utilise **Symfony Cache** avec un mécanisme de delta :
-```
-1. Lecture snapshot actuel
-2. Si cache existe ET < 2s → Retourne dernier résultat
-3. Si cache existe ET ≥ 2s → Compare avec ancien snapshot → Calcule %
-4. Sauvegarde nouveau snapshot + résultat
-```
+`/proc/stat` et `/proc/net/dev` donnent des compteurs qui ne font qu'augmenter. Le service garde la mesure précédente dans `var/cache/cpu_cache.json` et `var/cache/network_cache.json` :
 
-**Avantage :** Rafraîchissement stable toutes les 2 secondes, pas de `sleep()`.
+1. pas de mesure précédente : il enregistre et renvoie un tableau vide ;
+2. mesure de moins de 2 secondes : il renvoie le dernier résultat ;
+3. sinon : il calcule l'écart, enregistre et renvoie le résultat.
 
 ## Utilisation
 
@@ -32,7 +31,7 @@ Le CPU utilise **Symfony Cache** avec un mécanisme de delta :
 ```php
 public function dashboard(SystemMonitoringService $monitoring): Response
 {
-    return $this->render('dashboard/index.html.twig', [
+    return $this->render('dashboard/dashboard.html.twig', [
         'cpu' => $monitoring->getCpuUsage(),
         'memory' => $monitoring->getMemoryUsage(),
         'disk' => $monitoring->getDiskUsage('/'),
@@ -84,21 +83,14 @@ public function dashboard(SystemMonitoringService $monitoring): Response
 
 ## Configuration
 
-### Service (config/services.yaml)
-```yaml
-App\Service\SystemMonitoringService:
-    arguments:
-        $procPath: '/proc'
-        $cache: '@cache.app'
-```
+Deux variables, lues par `config/services.yaml` :
 
-### Tests (procPath personnalisé)
-```yaml
-# config/services_test.yaml
-App\Service\SystemMonitoringService:
-    arguments:
-        $procPath: '%kernel.project_dir%/tests/fixtures/proc'
-```
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PROC_PATH` | `/proc` | Dossier des mesures |
+| `APP_OS_RELEASE_PATH` | `/etc/os-release` | Nom du système |
+
+Les tests utilisent `tests/fixtures/proc` et `tests/fixtures/os-release` (voir `.env.test`).
 
 ## Gestion d'erreurs
 
@@ -123,9 +115,3 @@ Ces métriques sont **instantanées**, pas besoin de delta.
 - **CPU** : 1 lecture `/proc/stat` toutes les 2s minimum
 - **Mémoire** : 1 lecture `/proc/meminfo` par appel (~1ms)
 - **Disque** : 2 appels système `disk_*_space()` (~5ms)
-
-## Extensions futures
-
-- `getNetworkStats()` : Trafic réseau (même logique que CPU avec delta)
-- `getLoadAverage()` : Charge système 1/5/15min
-- `getSystemInfo()` : Hostname, uptime, nombre de cœurs

@@ -2,8 +2,6 @@
 
 namespace App\Service;
 
-use Psr\Cache\CacheItemPoolInterface;
-
 class SystemMonitoringService
 {
     private string $procPath;
@@ -12,7 +10,7 @@ class SystemMonitoringService
 
     public function __construct(
         string $procPath,
-        string $osReleasePath
+        string $osReleasePath,
     ) {
         $this->procPath = $procPath;
         $this->osReleasePath = $osReleasePath;
@@ -21,7 +19,7 @@ class SystemMonitoringService
     // CPU - Avec cache et delta
     public function getCpuUsage(): array
     {
-        $cacheFile = __DIR__ . '/../../var/cache/cpu_cache.json';
+        $cacheFile = __DIR__.'/../../var/cache/cpu_cache.json';
         $currentStats = $this->readCpuStats();
 
         if (file_exists($cacheFile)) {
@@ -56,10 +54,10 @@ class SystemMonitoringService
     // Mémoire - Lecture directe
     public function getMemoryUsage(): array
     {
-        $meminfoPath = rtrim($this->procPath, '/') . '/meminfo';
+        $meminfoPath = rtrim($this->procPath, '/').'/meminfo';
         $content = file_get_contents($meminfoPath);
 
-        if ($content === false) {
+        if (false === $content) {
             throw new \RuntimeException("Impossible de lire {$meminfoPath}");
         }
 
@@ -68,19 +66,21 @@ class SystemMonitoringService
         $memAvailable = 0;
 
         foreach ($lines as $line) {
-            if ($line === '') continue;
+            if ('' === $line) {
+                continue;
+            }
 
             if (str_starts_with($line, 'MemTotal:')) {
                 $parts = preg_split('/\s+/', trim($line));
                 if (isset($parts[1]) && is_numeric($parts[1])) {
-                    $memTotal = (int)$parts[1];
+                    $memTotal = (int) $parts[1];
                 }
             }
 
             if (str_starts_with($line, 'MemAvailable:')) {
                 $parts = preg_split('/\s+/', trim($line));
                 if (isset($parts[1]) && is_numeric($parts[1])) {
-                    $memAvailable = (int)$parts[1];
+                    $memAvailable = (int) $parts[1];
                 }
             }
         }
@@ -111,7 +111,7 @@ class SystemMonitoringService
         $total = disk_total_space($path);
         $free = disk_free_space($path);
 
-        if ($total === false || $free === false) {
+        if (false === $total || false === $free) {
             throw new \RuntimeException("Impossible de lire les informations du disque pour {$path}");
         }
 
@@ -134,7 +134,7 @@ class SystemMonitoringService
     // Réseau - Avec cache et delta (comme le CPU)
     public function getNetworkStats(): array
     {
-        $cacheFile = __DIR__ . '/../../var/cache/network_cache.json';
+        $cacheFile = __DIR__.'/../../var/cache/network_cache.json';
         $currentStats = $this->readNetworkStats();
 
         if (file_exists($cacheFile)) {
@@ -169,21 +169,21 @@ class SystemMonitoringService
     // Load Average - Lecture directe
     public function getLoadAverage(): array
     {
-        $loadavgPath = rtrim($this->procPath, '/') . '/loadavg';
+        $loadavgPath = rtrim($this->procPath, '/').'/loadavg';
         $content = file_get_contents($loadavgPath);
 
-        if ($content === false) {
+        if (false === $content) {
             throw new \RuntimeException("Impossible de lire {$loadavgPath}");
         }
 
         $parts = preg_split('/\s+/', trim($content));
-        $load1 = (float)$parts[0];
-        $load5 = (float)$parts[1];
-        $load15 = (float)$parts[2];
+        $load1 = (float) $parts[0];
+        $load5 = (float) $parts[1];
+        $load15 = (float) $parts[2];
 
-        $processesParts = explode("/", $parts[3]);
-        $runningProcesses = (int)$processesParts[0];
-        $totalProcesses = (int)$processesParts[1];
+        $processesParts = explode('/', $parts[3]);
+        $runningProcesses = (int) $processesParts[0];
+        $totalProcesses = (int) $processesParts[1];
 
         $cpuCores = $this->getCpuCores();
 
@@ -223,10 +223,10 @@ class SystemMonitoringService
     // Lecture brute des stats CPU depuis /proc/stat
     private function readCpuStats(): array
     {
-        $procInfoPath = rtrim($this->procPath, '/') . '/stat';
+        $procInfoPath = rtrim($this->procPath, '/').'/stat';
         $content = file_get_contents($procInfoPath);
 
-        if ($content === false) {
+        if (false === $content) {
             throw new \RuntimeException("Impossible de lire {$procInfoPath}");
         }
 
@@ -240,15 +240,17 @@ class SystemMonitoringService
 
             $parts = preg_split('/\s+/', trim($line));
 
-            if (count($parts) < 5) continue;
+            if (count($parts) < 5) {
+                continue;
+            }
 
             $name = $parts[0];
             $values = array_slice($parts, 1);
             $values = array_map('intval', $values);
             $total = array_sum($values);
 
-            $idle = isset($parts[4]) ? (int)$parts[4] : 0;
-            $iowait = isset($parts[5]) ? (int)$parts[5] : 0;
+            $idle = isset($parts[4]) ? (int) $parts[4] : 0;
+            $iowait = isset($parts[5]) ? (int) $parts[5] : 0;
             $idleAll = $idle + $iowait;
 
             $cpus[$name] = [
@@ -266,7 +268,9 @@ class SystemMonitoringService
         $result = [];
 
         foreach ($newStats as $cpuName => $newData) {
-            if (!isset($oldStats[$cpuName])) continue;
+            if (!isset($oldStats[$cpuName])) {
+                continue;
+            }
 
             $oldData = $oldStats[$cpuName];
             $deltaTotal = $newData['total'] - $oldData['total'];
@@ -289,10 +293,10 @@ class SystemMonitoringService
     // Lecture brute des stats réseau depuis /proc/net/dev
     private function readNetworkStats(): array
     {
-        $netDevPath = rtrim($this->procPath, '/') . '/net/dev';
+        $netDevPath = rtrim($this->procPath, '/').'/net/dev';
         $content = file_get_contents($netDevPath);
 
-        if ($content === false) {
+        if (false === $content) {
             throw new \RuntimeException("Impossible de lire {$netDevPath}");
         }
 
@@ -301,19 +305,25 @@ class SystemMonitoringService
 
         foreach ($lines as $index => $line) {
             // Skip headers (2 premières lignes)
-            if ($index < 2 || trim($line) === '') continue;
+            if ($index < 2 || '' === trim($line)) {
+                continue;
+            }
 
             $parts = explode(':', $line);
-            if (count($parts) < 2) continue;
+            if (count($parts) < 2) {
+                continue;
+            }
 
             $interfaceName = trim($parts[0]);
             $stats = preg_split('/\s+/', trim($parts[1]));
 
-            if (count($stats) < 9) continue;
+            if (count($stats) < 9) {
+                continue;
+            }
 
             $interfaces[$interfaceName] = [
-                'rx_bytes' => (int)$stats[0],
-                'tx_bytes' => (int)$stats[8],
+                'rx_bytes' => (int) $stats[0],
+                'tx_bytes' => (int) $stats[8],
             ];
         }
 
@@ -326,7 +336,9 @@ class SystemMonitoringService
         $result = [];
 
         foreach ($newStats as $interface => $newData) {
-            if (!isset($oldStats[$interface])) continue;
+            if (!isset($oldStats[$interface])) {
+                continue;
+            }
 
             $oldData = $oldStats[$interface];
 
@@ -337,11 +349,11 @@ class SystemMonitoringService
             $txBytesPerSec = ($timeElapsed > 0) ? $deltaTx / $timeElapsed : 0;
 
             $result[$interface] = [
-                'rx_bytes_per_sec' => (int)$rxBytesPerSec,
-                'tx_bytes_per_sec' => (int)$txBytesPerSec,
+                'rx_bytes_per_sec' => (int) $rxBytesPerSec,
+                'tx_bytes_per_sec' => (int) $txBytesPerSec,
                 'formatted' => [
-                    'rx' => $this->formatBytes((int)$rxBytesPerSec) . '/s',
-                    'tx' => $this->formatBytes((int)$txBytesPerSec) . '/s',
+                    'rx' => $this->formatBytes((int) $rxBytesPerSec).'/s',
+                    'tx' => $this->formatBytes((int) $txBytesPerSec).'/s',
                 ],
             ];
         }
@@ -354,8 +366,8 @@ class SystemMonitoringService
     {
         static $cores = null;
 
-        if ($cores === null) {
-            $content = file_get_contents($this->procPath . '/cpuinfo');
+        if (null === $cores) {
+            $content = file_get_contents($this->procPath.'/cpuinfo');
             preg_match_all('/^processor\s*:/m', $content, $matches);
             $cores = count($matches[0]);
         }
@@ -366,8 +378,8 @@ class SystemMonitoringService
     // Formatage de l'uptime
     private function getUptime(): string
     {
-        $content = trim(file_get_contents($this->procPath . '/uptime'));
-        $uptimeSeconds = (float)explode(' ', $content)[0];
+        $content = trim(file_get_contents($this->procPath.'/uptime'));
+        $uptimeSeconds = (float) explode(' ', $content)[0];
 
         $days = floor($uptimeSeconds / 86400);
         $hours = floor(($uptimeSeconds % 86400) / 3600);
@@ -379,12 +391,13 @@ class SystemMonitoringService
     // Formatage bytes → KB/MB/GB
     public function formatBytes(int $bytes): string
     {
-        if ($bytes === 0) return '0 B';
+        if (0 === $bytes) {
+            return '0 B';
+        }
 
         $units = ['B', 'KB', 'MB', 'GB', 'TB'];
         $factor = floor(log($bytes, 1024));
 
         return sprintf('%.2f %s', $bytes / pow(1024, $factor), $units[$factor]);
     }
-
 }

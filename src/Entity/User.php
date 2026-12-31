@@ -101,6 +101,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmail(string $email): static
     {
         $this->email = $email;
+
         return $this;
     }
 
@@ -112,6 +113,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setUsername(string $username): static
     {
         $this->username = $username;
+
         return $this;
     }
 
@@ -124,12 +126,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $roles = $this->roles;
         $roles[] = 'ROLE_USER';
+
         return array_unique($roles);
     }
 
     public function setRoles(array $roles): static
     {
         $this->roles = $roles;
+
         return $this;
     }
 
@@ -141,6 +145,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
+
         return $this;
     }
 
@@ -152,6 +157,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setFirstName(?string $firstName): static
     {
         $this->firstName = $firstName;
+
         return $this;
     }
 
@@ -163,23 +169,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastName(?string $lastName): static
     {
         $this->lastName = $lastName;
+
         return $this;
     }
 
     public function getFullName(): string
     {
-        $name = trim(($this->firstName ?? '') . ' ' . ($this->lastName ?? ''));
+        $name = trim(($this->firstName ?? '').' '.($this->lastName ?? ''));
+
         return $name ?: $this->username;
     }
 
     public function isActive(): bool
     {
-        return $this->isActive === true;
+        return true === $this->isActive;
     }
 
     public function setIsActive(bool $isActive): static
     {
         $this->isActive = $isActive;
+
         return $this;
     }
 
@@ -191,6 +200,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastLoginAt(?\DateTimeImmutable $lastLoginAt): static
     {
         $this->lastLoginAt = $lastLoginAt;
+
         return $this;
     }
 
@@ -203,6 +213,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setUsrCre(?self $usrCre): static
     {
         $this->usrCre = $usrCre;
+
         return $this;
     }
 
@@ -214,6 +225,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setUsrUpd(?self $usrUpd): static
     {
         $this->usrUpd = $usrUpd;
+
         return $this;
     }
 
@@ -225,6 +237,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDatCre(\DateTimeImmutable $datCre): static
     {
         $this->datCre = $datCre;
+
         return $this;
     }
 
@@ -236,6 +249,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDatUpd(?\DateTimeImmutable $datUpd): static
     {
         $this->datUpd = $datUpd;
+
         return $this;
     }
 
@@ -271,7 +285,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function incrementLoginAttempts(): void
     {
-        $this->loginAttempts++;
+        ++$this->loginAttempts;
     }
 
     public function resetLoginAttempts(): void
@@ -286,7 +300,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function isLocked(): bool
     {
-        return $this->isLocked === true;
+        return true === $this->isLocked;
     }
 
     public function getLastLogin(): ?\DateTimeInterface
@@ -297,6 +311,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLastLogin(?\DateTimeInterface $lastLogin): self
     {
         $this->lastLogin = $lastLogin;
+
         return $this;
     }
 
@@ -307,7 +322,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function __toString(): string
     {
-        return $this->getFullName() . ' (' . $this->username . ')';
+        return $this->getFullName().' ('.$this->username.')';
     }
 
     public function hasRole(string $role): bool

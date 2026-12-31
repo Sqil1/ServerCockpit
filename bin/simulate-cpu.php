@@ -1,10 +1,11 @@
 <?php
+
 // bin/simulate-cpu.php
 
-$statFile = __DIR__ . '/../var/proc/stat';
+$statFile = __DIR__.'/../var/proc/stat';
 
 if (!file_exists($statFile)) {
-    die("Fichier stat non trouvé. Crée d'abord var/proc/stat\n");
+    exit("Fichier stat non trouvé. Crée d'abord var/proc/stat\n");
 }
 
 // Lire le fichier actuel
@@ -21,17 +22,17 @@ foreach ($lines as $line) {
 
         // Incrémenter toutes les valeurs de manière aléatoire
         $values = [];
-        for ($i = 1; $i < count($parts); $i++) {
+        for ($i = 1; $i < count($parts); ++$i) {
             if (is_numeric($parts[$i])) {
                 // Ajouter entre 10000 et 50000 (simule activité CPU)
                 $increment = rand(10000, 50000);
-                $values[] = (int)$parts[$i] + $increment;
+                $values[] = (int) $parts[$i] + $increment;
             } else {
                 $values[] = $parts[$i];
             }
         }
 
-        $newLines[] = $name . ' ' . implode(' ', $values);
+        $newLines[] = $name.' '.implode(' ', $values);
     } else {
         $newLines[] = $line;
     }
