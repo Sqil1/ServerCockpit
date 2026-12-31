@@ -47,3 +47,8 @@ when@test:
     parameters:
         # La durée est contrôlée par LoginRefusalDelayTest, avec une horloge fixe.
         app.login_refusal_seconds: 0.0
+
+    services:
+        # Aucun test ne demande rien au vrai DNS.
+        App\Site\HostResolverInterface:
+            class: App\Tests\Support\FakeHostResolver

@@ -52,6 +52,8 @@ Installer PHP 8.2 ou plus (`intl`, `pdo_mysql`), Node 22 et MySQL ou MariaDB, pu
 | `composer qa:style:corriger` | Remet le code en forme |
 | `php bin/phpunit` | Lance les tests seuls |
 | `php bin/console app:audit:purge --dry-run` | Compte les lignes trop anciennes du journal. Sans `--dry-run`, les efface |
+| `php bin/console app:sites:check` | Contrôle les sites suivis. À lancer toutes les cinq minutes : voir `docs/SITES-ET-SERVICES.md` |
+| `php bin/console app:sites:purge --dry-run` | Compte les résultats de plus de 30 jours. Sans `--dry-run`, les efface |
 | `npm run watch` | Recompile les styles et les scripts à chaque changement |
 
 Les tests effacent leur propre base, dans le conteneur `database_test`. Ils ne touchent pas à la base de développement.

@@ -43,14 +43,14 @@ final class ScreenTest extends FunctionalTestCase
     {
         $this->client->loginUser($this->findUser(self::USER));
         $menu = $this->client->request('GET', '/dashboard/')->filter('.nav-menu a');
-        self::assertSame(['Système'], $menu->each(static fn ($link) => trim($link->text())));
+        self::assertSame(['Système', 'Sites', 'Services'], $menu->each(static fn ($link) => trim($link->text())));
 
         $this->client->loginUser($this->findUser(self::ADMIN));
         $crawler = $this->client->request('GET', $this->url('app_user_index'));
         $menu = $crawler->filter('.nav-menu a');
-        self::assertSame(['Système', 'Journal', 'Comptes'], $menu->each(static fn ($link) => trim($link->text())));
+        self::assertSame(['Système', 'Sites', 'Services', 'Journal', 'Comptes'], $menu->each(static fn ($link) => trim($link->text())));
         self::assertSame(
-            ['/dashboard/', $this->url('app_audit_log_index'), $this->url('app_user_index')],
+            ['/dashboard/', $this->url('app_site_index'), $this->url('app_service_index'), $this->url('app_audit_log_index'), $this->url('app_user_index')],
             $menu->each(static fn ($link) => $link->attr('href')),
         );
         self::assertSame(['Comptes'], $crawler->filter('.nav-menu a[aria-current=page]')->each(static fn ($link) => trim($link->text())));
@@ -106,6 +106,9 @@ final class ScreenTest extends FunctionalTestCase
             '/dashboard/',
             $this->url('app_audit_log_index'),
             $this->url('app_audit_log_index_show', ['id' => $log->getId()]),
+            $this->url('app_site_index'),
+            $this->url('app_site_new'),
+            $this->url('app_service_index'),
             $this->url('app_user_index'),
             $this->url('app_user_new'),
             $this->url('app_user_show', ['id' => $userId]),

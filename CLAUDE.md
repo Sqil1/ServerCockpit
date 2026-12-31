@@ -51,6 +51,7 @@
 - Base, calcul, tests : `docs/CODE-ET-TESTS.md`, et `docs/STYLE.md` s'il existe.
 - Installation, réglages, sauvegarde : `docs/SERVEUR-ET-INSTALLATION.md`.
 - Écran ou texte : `docs/ECRANS-ET-TEXTES.md`.
+- Sites et services suivis : `docs/SITES-ET-SERVICES.md`.
 - Ce qui change ou ne s'applique pas ici : `docs/ADAPTATION.md`. Il l'emporte sur les autres fichiers.
 
 Ne coche une case de ces fichiers que si un test ou un contrôle le prouve.

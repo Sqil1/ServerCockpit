@@ -90,6 +90,7 @@ class AuditLog
         return match ($entityType) {
             'User' => 'Compte',
             'AuditLog' => 'Journal',
+            'Site' => 'Site',
             default => (string) $entityType,
         };
     }

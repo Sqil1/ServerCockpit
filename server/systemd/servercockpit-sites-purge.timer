@@ -1,0 +1,9 @@
+[Unit]
+Description=Nettoyage des résultats de contrôle de ServerCockpit, chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

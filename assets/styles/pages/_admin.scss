@@ -419,3 +419,62 @@
 .filter-btn {
   min-height: 44px;
 }
+
+// Sites et services
+.state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: $border-radius;
+  color: $white;
+  font-weight: 600;
+  overflow-wrap: break-word;
+
+  &.state-ok { background: #1b5e20; }
+  &.state-warning { background: #7a4a00; }
+  &.state-danger { background: #8b1a10; }
+  &.state-neutral { background: #37474f; }
+}
+
+.table-link,
+.page-title .subtitle a {
+  color: $white;
+  text-decoration: underline;
+}
+
+.empty-state,
+.note-block,
+.overview {
+  max-width: 800px;
+  margin: 1.5rem auto 0;
+  padding: 1.25rem;
+  color: $white;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: $border-radius-lg;
+  overflow-wrap: anywhere;
+
+  h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+  ul { list-style: none; }
+  li { padding: 0.35rem 0; }
+}
+
+.page-note {
+  margin: 1rem auto;
+  max-width: 800px;
+  color: $white;
+  text-align: center;
+}
+
+.overview {
+  max-width: none;
+
+  .overview-problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+  }
+
+  > p a { margin-right: 1rem; }
+}

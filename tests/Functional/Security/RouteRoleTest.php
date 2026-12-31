@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Security;
 
 use App\Entity\AuditLog;
+use App\Entity\Site;
 use App\Tests\Support\FunctionalTestCase;
 use Symfony\Component\Routing\Route;
 
@@ -26,6 +27,12 @@ final class RouteRoleTest extends FunctionalTestCase
         'app_login' => [200, 200, 200],
         'app_logout' => [self::LOGIN, self::LOGIN, self::LOGIN],
         'dashboard_index' => [self::LOGIN, 200, 200],
+        'app_site_index' => [self::LOGIN, 200, 200],
+        'app_site_show' => [self::LOGIN, 200, 200],
+        'app_site_new' => [self::LOGIN, 403, 200],
+        'app_site_edit' => [self::LOGIN, 403, 200],
+        'app_site_state' => [self::LOGIN, 403, 303],
+        'app_service_index' => [self::LOGIN, 200, 200],
         'dashboard_api_system_stats' => [self::LOGIN, 200, 200],
         'dashboard_api_health' => [self::LOGIN, 403, 200],
         'app_audit_log_index' => [self::LOGIN, 403, 200],
@@ -51,15 +58,18 @@ final class RouteRoleTest extends FunctionalTestCase
     {
         $log = (new AuditLog())->setAction('LOGIN');
         $this->entityManager()->persist($log);
+        $site = (new Site(time()))->setName('Site fictif')->setUrl('https://site-fictif.example/', time());
+        $this->entityManager()->persist($site);
         $this->entityManager()->flush();
-        $ids = ['app_audit_log_index_show' => $log->getId()];
+        $ids = ['app_audit_log_index_show' => $log->getId()] + array_fill_keys(['app_site_show', 'app_site_edit', 'app_site_state'], $site->getId());
+        $actions = ['app_user_state' => 'disable', 'app_site_state' => 'pause'];
         $userId = $this->findUser(self::USER)->getId();
 
         $actual = [];
         foreach ($this->routes() as $name => $route) {
             $parameters = [];
             foreach ($route->compile()->getPathVariables() as $variable) {
-                $parameters[$variable] = 'action' === $variable ? 'disable' : $ids[$name] ?? $userId;
+                $parameters[$variable] = 'action' === $variable ? $actions[$name] : $ids[$name] ?? $userId;
             }
 
             foreach ([null, self::USER, self::ADMIN] as $email) {

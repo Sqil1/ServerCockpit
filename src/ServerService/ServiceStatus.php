@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\ServerService;
+
+use App\Enum\ServiceState;
+
+final class ServiceStatus
+{
+    /**
+     * @param 'systemd'|'docker' $kind
+     */
+    public function __construct(
+        public readonly string $kind,
+        public readonly string $name,
+        public readonly ServiceState $state,
+        public readonly ?int $startedAt,
+        public readonly ?int $restarts,
+    ) {
+    }
+}

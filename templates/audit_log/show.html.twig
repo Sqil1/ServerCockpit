@@ -8,7 +8,7 @@
     {%- elseif value is iterable %}{{ value|json_encode(constant('JSON_UNESCAPED_UNICODE')) }}{% else %}{{ value }}{% endif -%}
 {% endmacro %}
 
-{% set names = {email: 'Adresse e-mail', username: 'Nom d\'utilisateur', firstName: 'Prénom', lastName: 'Nom', roles: 'Rôles', isActive: 'Actif', isLocked: 'Verrouillé', loginAttempts: 'Essais ratés', lastLogin: 'Dernière connexion'} %}
+{% set names = {email: 'Adresse e-mail', username: 'Nom d\'utilisateur', firstName: 'Prénom', lastName: 'Nom', roles: 'Rôles', isActive: 'Actif', isLocked: 'Verrouillé', loginAttempts: 'Essais ratés', lastLogin: 'Dernière connexion', name: 'Nom', url: 'Adresse du site', expectedStatus: 'Code attendu', expectedText: 'Texte attendu', isPaused: 'En pause', isArchived: 'Archivé', watchedSince: 'Suivi depuis (secondes)'} %}
 
 {% block body %}
     <div class="dashboard">

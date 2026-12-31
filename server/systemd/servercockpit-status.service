@@ -1,0 +1,22 @@
+# Écrit l'état des services et des conteneurs pour ServerCockpit. Lecture seule.
+[Unit]
+Description=État des services pour ServerCockpit
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/servercockpit/service-status.sh /etc/servercockpit/services.list /var/lib/servercockpit/services.json
+# Crée /var/lib/servercockpit, seul endroit où le script peut écrire.
+StateDirectory=servercockpit
+StateDirectoryMode=0755
+TimeoutStartSec=55
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes

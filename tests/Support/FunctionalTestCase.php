@@ -149,7 +149,7 @@ abstract class FunctionalTestCase extends WebTestCase
         $connection = $this->entityManager()->getConnection();
         // Le journal et les comptes se référencent : sans contrôle, l'ordre n'importe pas.
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (['audit_log', 'messenger_messages', 'user'] as $table) {
+        foreach (['site_check', 'site', 'audit_log', 'messenger_messages', 'user'] as $table) {
             $connection->executeStatement('DELETE FROM '.$connection->quoteIdentifier($table));
         }
         $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
