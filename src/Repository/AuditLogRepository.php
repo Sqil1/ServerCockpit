@@ -25,7 +25,7 @@ class AuditLogRepository extends ServiceEntityRepository
     public function findAuditQuery(): QueryBuilder
     {
         return $this->createQueryBuilder('a')
-            ->orderBy('a.createdAt', 'DESC');
+            ->orderBy('a.createdAt', \SortDirection::Descending);
     }
 
     public function findByFilters(AuditLogSearchData $search): QueryBuilder
@@ -34,9 +34,9 @@ class AuditLogRepository extends ServiceEntityRepository
             ->leftJoin('a.user', 'u')
             // Charge l'auteur en même temps : sinon, une requête de plus par ligne.
             ->addSelect('u')
-            ->orderBy('a.createdAt', 'DESC')
+            ->orderBy('a.createdAt', \SortDirection::Descending)
             // Plusieurs lignes par seconde : sans second critère, une ligne pourrait changer de page.
-            ->addOrderBy('a.id', 'DESC');
+            ->addOrderBy('a.id', \SortDirection::Descending);
 
         if ($search->action) {
             $qb->andWhere('a.action = :action')
@@ -70,7 +70,7 @@ class AuditLogRepository extends ServiceEntityRepository
     {
         $result = $this->createQueryBuilder('a')
             ->select('DISTINCT a.action')
-            ->orderBy('a.action', 'ASC')
+            ->orderBy('a.action', \SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 
@@ -82,7 +82,7 @@ class AuditLogRepository extends ServiceEntityRepository
         $result = $this->createQueryBuilder('a')
             ->select('DISTINCT a.entityType')
             ->where('a.entityType IS NOT NULL')
-            ->orderBy('a.entityType', 'ASC')
+            ->orderBy('a.entityType', \SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 
