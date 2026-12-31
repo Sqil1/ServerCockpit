@@ -3,12 +3,12 @@
 ## État
 
 - Lots 0 à 3 relus et fusionnés dans `develop`.
-- Lot 4 en cours, sur `feature/connexion-renforcee`.
+- Lot 4 terminé, sur `feature/connexion-renforcee`, pas encore fusionné.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Finir le lot 4, puis lot 5 sur `feature/sites-et-services`.
+Lot 5, sur `feature/sites-et-services`, depuis `feature/connexion-renforcee`.
 
 ## Décisions
 
@@ -33,6 +33,8 @@ Finir le lot 4, puis lot 5 sur `feature/sites-et-services`.
 | D16 | Une mesure en erreur est notée au journal technique une fois toutes les cinq minutes | La page se met à jour toutes les cinq secondes | Validée | 3 |
 | D17 | Sous 1100 pixels, chaque ligne de tableau devient une fiche | Lisible sans zoom sur téléphone | Validée | 3 |
 | D18 | L'application n'est accessible que par un VPN, jamais depuis Internet. Pas de second code. À revoir si elle s'ouvre à Internet | L'accès demande déjà le VPN et un mot de passe | Validée | 4 |
+| D19 | Un refus de connexion dure au moins une seconde | Une ancienne empreinte se calcule moins vite qu'une nouvelle : sans durée commune, la réponse renseignerait sur le compte | Prise | 4 |
+| D20 | Une empreinte refaite a sa propre ligne au journal, « mot de passe inchangé » | « Mot de passe modifié » serait faux | Prise | 4 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 6 |
 
 ## Historique
@@ -42,3 +44,4 @@ Finir le lot 4, puis lot 5 sur `feature/sites-et-services`.
 - 31 décembre 2026, lot 1 : droits, état des comptes, règles des mots de passe, limite d'essais, test « route × rôle ».
 - 31 décembre 2026, lot 2 : journal écrit avec le changement qu'il décrit, auteurs et dates, purge, index, pagination.
 - 31 décembre 2026, lot 3 : mesures testées avec des fichiers fictifs, mise à jour toutes les 5 secondes, menu, téléphone, textes en français, icônes servies par l'application.
+- 31 décembre 2026, lot 4 : essais de connexion comptés un par un, durée de réponse commune, argon2id, tableau des comptes et en-tête sur téléphone.

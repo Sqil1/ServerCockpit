@@ -99,6 +99,37 @@ final class UserFormTest extends FunctionalTestCase
     }
 
     /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function badStates(): iterable
+    {
+        yield 'absent' => [null];
+        yield 'vide' => [''];
+        yield 'inconnu' => ['peut-être'];
+    }
+
+    #[DataProvider('badStates')]
+    public function testAFormWithoutAValidStateIsRefused(?string $state): void
+    {
+        $user = $this->createUser('second@example.com', active: false);
+        foreach ([$this->url('app_user_edit', ['id' => $user->getId()]), $this->url('app_user_new')] as $url) {
+            $values = $this->client->request('GET', $url)->filter('form[name=user]')->form()->getPhpValues();
+            $values['user'] = ['email' => 'autre@example.com', 'username' => 'autre', 'firstName' => 'Noa', 'lastName' => 'Fictif', 'plainPassword' => 'abcdefghijkl'] + $values['user'];
+            unset($values['user']['isActive']);
+            if (null !== $state) {
+                $values['user']['isActive'] = $state;
+            }
+            $this->client->request('POST', $url, $values);
+
+            self::assertResponseStatusCodeSame(422, $url);
+            self::assertSelectorTextContains('.invalid-feedback', 'Choisissez');
+        }
+
+        self::assertFalse($this->findUser('second@example.com')->isActive());
+        self::assertNull($this->entityManager()->getRepository(User::class)->findOneBy(['email' => 'autre@example.com']));
+    }
+
+    /**
      * @return iterable<string, array{string, list<string>}>
      */
     public static function filters(): iterable

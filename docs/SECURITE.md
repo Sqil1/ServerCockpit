@@ -6,14 +6,14 @@ Comment s'en servir : cocher ce qui est fait **et prouvé par un test**. Ce qui 
 
 ## 1. Connexion et comptes
 
-- [ ] Mots de passe hachés avec argon2id, 12 caractères au moins.
+- [x] Mots de passe hachés avec argon2id, 12 caractères au moins.
 - [ ] Second code obligatoire : application ou courriel, avec 10 codes de secours à usage unique.
-- [ ] Essais de mot de passe comptés **par adresse IP et par compte**. Exemple : dix essais, puis un par minute.
+- [x] Essais de mot de passe comptés **par adresse IP et par compte**. Exemple : dix essais, puis un par minute.
 - [ ] Un tiers qui se trompe exprès ne bloque pas le titulaire : ralentir plutôt que bloquer, et garder un compteur à part pour un appareil déjà connu.
 - [ ] IPv6 compté par /64, sinon une seule personne dispose d'adresses presque infinies.
 - [ ] Compteur commun au site et à l'API. Sinon, l'attaquant passe par l'autre porte.
 - [ ] Second code limité aussi. Exemple : 5 essais par compte et par quart d'heure.
-- [ ] Même message **et même durée de réponse**, que l'adresse existe ou non.
+- [x] Même message **et même durée de réponse**, que l'adresse existe ou non.
 - [ ] À l'inscription, le mot de passe se choisit **après** l'ouverture du lien reçu. Sinon, quelqu'un peut préparer le compte d'un autre.
 - [ ] Mot de passe oublié : un tiers ne peut ni épuiser la limite du titulaire, ni annuler son lien.
 - [ ] Liens et codes : au hasard, à usage unique, à durée courte, gardés sous forme d'empreinte.

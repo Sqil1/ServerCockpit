@@ -31,7 +31,7 @@
                     {% for log in logs %}
                         <tr>
                             <td data-label="Date">
-                                <span class="user-value user-date">{{ log.createdAt|date('d/m/Y H:i') }}</span>
+                                <span class="user-value">{{ log.createdAt|date('d/m/Y H:i') }}</span>
                             </td>
                             <td data-label="Action">
                                 <span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span>

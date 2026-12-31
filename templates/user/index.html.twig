@@ -65,7 +65,7 @@
                             <tbody>
                             {% for user in users %}
                                 <tr>
-                                    <td data-label="Adresse e-mail"><span class="user-value">{{ user.email }}</span></td>
+                                    <td data-label="Adresse e-mail"><span class="user-value">{{ user.email|e|replace({'@': '@<wbr>'})|raw }}</span></td>
                                     <td data-label="Utilisateur"><span class="user-value">{{ user.username }}</span></td>
                                     <td data-label="Rôles">
                                         {% for role in user.roles %}
@@ -80,17 +80,17 @@
                                 </span>
                                     </td>
                                     <td data-label="Créé le">
-                                        <span class="user-value user-date">{{ user.datCre ? user.datCre|date('d/m/Y H:i') : '' }}</span>
+                                        <span class="user-value">{{ user.datCre ? user.datCre|date('d/m/Y H:i') : '' }}</span>
                                     </td>
                                     <td data-label="Modifié le">
-                                        <span class="user-value user-date">{{ user.datUpd ? user.datUpd|date('d/m/Y H:i') : '' }}</span>
+                                        <span class="user-value">{{ user.datUpd ? user.datUpd|date('d/m/Y H:i') : '' }}</span>
                                     </td>
                                     <td data-label="Essais ratés"><span class="user-value">{{ user.loginAttempts }}</span></td>
                                     <td data-label="Verrouillé"><span class="status-badge {{ user.isLocked ? 'inactive' : 'active' }}">
                                     {{ user.isLocked ? 'Oui' : 'Non' }}
                                 </span></td>
                                     <td data-label="Dernière connexion">
-                                        <span class="user-value user-date">{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : '' }}</span>
+                                        <span class="user-value">{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : '' }}</span>
                                     </td>
                                     <td data-label="Actions">
                                         <a href="{{ path('app_user_show', {'id': user.id}) }}"

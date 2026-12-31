@@ -8,12 +8,15 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use Symfony\Component\PasswordHasher\PasswordHasherInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authenticator\AbstractLoginFormAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Badge\PasswordUpgradeBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\RememberMeBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
@@ -28,23 +31,29 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
     public const LOGIN_ROUTE = 'app_login';
 
     public function __construct(
-        private UrlGeneratorInterface $urlGenerator, private UserRepository $userRepository, private EntityManagerInterface $entityManager,
+        private UrlGeneratorInterface $urlGenerator,
+        private UserRepository $userRepository,
+        private EntityManagerInterface $entityManager,
+        private PasswordHasherFactoryInterface $hasherFactory,
+        private PasswordHashUpgrader $passwordUpgrader,
     ) {
     }
 
     public function authenticate(Request $request): Passport
     {
         $email = $this->readEmail($request);
+        $password = $request->request->getString('_password');
 
         $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, $email);
 
         // Pas d'exceptions personnalisées - laissons Symfony gérer
         return new Passport(
-            new UserBadge($email),
-            new PasswordCredentials($request->request->get('_password', '')),
+            new UserBadge($email, fn (string $identifier): ?User => $this->findUser($identifier, $password)),
+            new PasswordCredentials($password),
             [
                 new CsrfTokenBadge('authenticate', $request->request->get('_csrf_token')),
                 new RememberMeBadge(),
+                new PasswordUpgradeBadge($password, $this->passwordUpgrader),
             ]
         );
     }
@@ -81,6 +90,21 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
         }
 
         return new RedirectResponse($this->urlGenerator->generate('dashboard_index'));
+    }
+
+    /**
+     * Un compte inconnu coûte le même calcul qu'un mauvais mot de passe.
+     */
+    private function findUser(string $email, #[\SensitiveParameter] string $password): ?User
+    {
+        $user = $this->userRepository->findOneBy(['email' => $email]);
+
+        // Vide ou trop long : Symfony refuse sans calcul, compte connu ou non.
+        if (null === $user && '' !== $password && \strlen($password) <= PasswordHasherInterface::MAX_PASSWORD_LENGTH) {
+            $this->hasherFactory->getPasswordHasher(User::class)->hash($password);
+        }
+
+        return $user;
     }
 
     private function readEmail(Request $request): string
