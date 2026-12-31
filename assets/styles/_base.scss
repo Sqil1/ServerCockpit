@@ -5,6 +5,11 @@
   box-sizing: border-box;
 }
 
+// « hidden » doit l'emporter sur les classes qui choisissent un affichage.
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   line-height: 1.6;

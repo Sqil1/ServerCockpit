@@ -1,41 +1,33 @@
+{% set route = app.request.attributes.get('_route') %}
+{% macro link(url, icon, label, current) %}
+    <a href="{{ url }}" class="nav-link{{ current ? ' active' }}"{% if current %} aria-current="page"{% endif %}>
+        <i class="fas {{ icon }}" aria-hidden="true"></i>
+        {{ label }}
+    </a>
+{% endmacro %}
 <header class="dashboard-header">
     <div class="container">
         <div class="header-content">
-            <!-- Logo -->
-            <div class="logo">
-                <a href="{{ path('dashboard_index') }}" class="nav-link active">
-                    <img src="{{ asset('build/logo.svg') }}" alt="ServerCockpit" width="40"></a>
+            <a href="{{ path('dashboard_index') }}" class="logo">
+                <img src="{{ asset('build/logo.svg') }}" alt="" width="45" height="45">
                 <span>ServerCockpit</span>
-            </div>
+            </a>
 
-            <!-- Navigation -->
-            <nav class="nav-menu">
-                <a href="" class="nav-link active">
-                    <i class="fas fa-tachometer-alt"></i>
-                    Système
-                </a>
-                <a href="" class="nav-link">
-                    <i class="fas fa-globe"></i>
-                    Sites Web
-                </a>
-                <a href="{{ path('app_audit_log_index') }}" class="nav-link">
-                    <i class="fas fa-file-alt"></i>
-                    Logs
-                    </a>
-                </a>
-                <a href="{{ path('app_user_index') }}" class="nav-link">
-                    <i class="fas fa-solid fa-gear"></i>
-
+            <nav class="nav-menu" aria-label="Menu principal">
+                {{ _self.link(path('dashboard_index'), 'fa-tachometer-alt', 'Système', route starts with 'dashboard_') }}
+                {% if is_granted('ROLE_ADMIN') %}
+                    {{ _self.link(path('app_audit_log_index'), 'fa-file-alt', 'Journal', route starts with 'app_audit_log_') }}
+                    {{ _self.link(path('app_user_index'), 'fa-gear', 'Comptes', route starts with 'app_user_') }}
+                {% endif %}
             </nav>
 
-            <!-- User menu -->
             <div class="user-menu">
                 <div class="user-profile">
-                    <i class="fas fa-user-circle"></i>
-                    <span>{{ app.user.userIdentifier ?? 'Utilisateur' }}</span>
+                    <i class="fas fa-user-circle" aria-hidden="true"></i>
+                    <span title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
                 </div>
                 <a href="{{ path('app_logout') }}" class="btn btn-logout">
-                    <i class="fas fa-sign-out-alt"></i>
+                    <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
                     Déconnexion
                 </a>
             </div>

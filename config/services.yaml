@@ -6,6 +6,8 @@
 parameters:
     app.proc_path: '%env(resolve:PROC_PATH)%'
     app.os_release_path: '%env(resolve:APP_OS_RELEASE_PATH)%'
+    app.network_file: '%env(resolve:APP_NETWORK_FILE)%'
+    app.disk_path: '%env(resolve:APP_DISK_PATH)%'
 
 services:
     # default configuration for services in *this* file
@@ -26,6 +28,8 @@ services:
         arguments:
             $procPath: '%app.proc_path%'
             $osReleasePath: '%app.os_release_path%'
+            $networkFile: '%app.network_file%'
+            $diskPath: '%app.disk_path%'
 
     app.login_rate_limiter:
         class: Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter

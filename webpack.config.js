@@ -11,6 +11,7 @@ Encore
         from: './assets/styles/images',
     })
     .addEntry('app', './assets/app.js')
+    .addEntry('dashboard', './assets/dashboard.js')
 
     .splitEntryChunks()
     .enableSingleRuntimeChunk()

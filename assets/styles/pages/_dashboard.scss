@@ -46,6 +46,10 @@ body:has(.dashboard) {
     filter: drop-shadow(0 2px 4px rgba($primary-color, 0.3));
   }
 
+  &, &:hover {
+    text-decoration: none;
+  }
+
   span {
     background: linear-gradient(135deg, $primary-color, $secondary-color);
     -webkit-background-clip: text;
@@ -110,7 +114,11 @@ body:has(.dashboard) {
   }
 
   span {
-    line-height: 1;
+    line-height: 1.2;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -264,7 +272,7 @@ body:has(.dashboard) {
   .widget-header {
     margin-bottom: 15px;
 
-    h3 {
+    h2 {
       margin: 0;
       color: #fff;
       font-size: 1.1rem;
@@ -276,7 +284,22 @@ body:has(.dashboard) {
 
   .widget-content {
     color: #fff;
+    overflow-wrap: anywhere;
   }
+
+  .widget-message {
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: $border-radius-lg;
+  }
+
+  // Une bordure en plus du texte : jamais la couleur seule.
+  &[data-status="unavailable"] .widget-message {
+    border-left: 4px solid $warning-color;
+  }
+
+  // Une colonne de grille peut rétrécir sous la taille de son contenu.
+  min-width: 0;
 }
 
 // Barres de progression
@@ -369,6 +392,10 @@ body:has(.dashboard) {
   }
 }
 
+.cpu-details {
+  margin-top: 1rem;
+}
+
 .cpu-cores-detail {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -459,6 +486,9 @@ body:has(.dashboard) {
 .border-top { border-top: 1px solid rgba(255, 255, 255, 0.2); }
 .d-flex { display: flex; }
 .justify-content-between { justify-content: space-between; }
+.flex-column { flex-direction: column; }
+.align-items-center { align-items: center; }
+.text-center { text-align: center; }
 .text-muted { color: rgba(255, 255, 255, 0.6); }
 
 // Responsive

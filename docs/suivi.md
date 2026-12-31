@@ -2,12 +2,12 @@
 
 ## État
 
-- Lots 0 à 2 terminés, pas encore fusionnés. Chaque branche part de la précédente : `feature/socle`, `feature/comptes-et-droits`, `feature/journal-fiable`.
+- Lots 0 à 3 terminés, pas encore fusionnés. Chaque branche part de la précédente : `feature/socle`, `feature/comptes-et-droits`, `feature/journal-fiable`, `feature/ecrans-monitoring`.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Lot 3, sur `feature/ecrans-monitoring`, depuis `feature/journal-fiable`.
+Le propriétaire relit les quatre branches et les décisions « Prise », puis les fusionne dans l'ordre. Le lot 4 ne commence qu'après.
 
 ## Décisions
 
@@ -28,6 +28,9 @@ Lot 3, sur `feature/ecrans-monitoring`, depuis `feature/journal-fiable`.
 | D12 | Un changement de rôle annule aussi « Se souvenir de moi » | Plus prudent : la personne se reconnecte avec ses nouveaux droits | Prise | 1 |
 | D13 | Le journal s'écrit en SQL direct dans la transaction de Doctrine | Une ligne n'existe que si le changement existe | Prise | 2 |
 | D14 | La purge laisse une ligne au journal quand elle efface | Expliquer l'absence des anciennes lignes | Prise | 2 |
+| D15 | Un compteur du serveur qui recule affiche « Première mesure en cours », pas zéro | Un chiffre faux est pire qu'une attente | Prise | 3 |
+| D16 | Une mesure en erreur est notée au journal technique une fois toutes les cinq minutes | La page se met à jour toutes les cinq secondes | Prise | 3 |
+| D17 | Sous 1100 pixels, chaque ligne de tableau devient une fiche | Lisible sans zoom sur téléphone | Prise | 3 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 5 |
 
 ## Historique
@@ -36,3 +39,4 @@ Lot 3, sur `feature/ecrans-monitoring`, depuis `feature/journal-fiable`.
 - 31 décembre 2026, lot 0 : installation par conteneurs, migrations depuis une base vide, `composer qa`, bibliothèques à jour. Prouvé depuis un clone neuf.
 - 31 décembre 2026, lot 1 : droits, état des comptes, règles des mots de passe, limite d'essais, test « route × rôle ».
 - 31 décembre 2026, lot 2 : journal écrit avec le changement qu'il décrit, auteurs et dates, purge, index, pagination.
+- 31 décembre 2026, lot 3 : mesures testées avec des fichiers fictifs, mise à jour toutes les 5 secondes, menu, téléphone, textes en français, icônes servies par l'application.

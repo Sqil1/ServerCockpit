@@ -3,7 +3,9 @@
 namespace App\Form;
 
 use App\Data\AuditLogSearchData;
+use App\Entity\AuditLog;
 use App\Entity\User;
+use App\Enum\AuditAction;
 use App\Repository\AuditLogRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -29,9 +31,9 @@ class AuditLogSearchType extends AbstractType
                 'choices' => $this->getActionsChoices(),
             ])
             ->add('entityType', ChoiceType::class, [
-                'label' => 'Entité',
+                'label' => 'Élément',
                 'required' => false,
-                'placeholder' => 'Toutes les entités',
+                'placeholder' => 'Tous les éléments',
                 'choices' => $this->getEntityTypesChoices(),
             ])
             ->add('user', EntityType::class, [
@@ -58,7 +60,7 @@ class AuditLogSearchType extends AbstractType
         $actions = $this->auditLogRepository->findDistinctActions();
         $choices = [];
         foreach ($actions as $action) {
-            $choices[$action] = $action;
+            $choices[AuditAction::labelOf($action)] = $action;
         }
 
         return $choices;
@@ -69,7 +71,7 @@ class AuditLogSearchType extends AbstractType
         $types = $this->auditLogRepository->findDistinctEntityTypes();
         $choices = [];
         foreach ($types as $type) {
-            $choices[$type] = $type;
+            $choices[AuditLog::labelOfEntityType($type)] = $type;
         }
 
         return $choices;

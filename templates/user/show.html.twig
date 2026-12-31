@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Détail utilisateur{% endblock %}
+{% block title %}Fiche du compte{% endblock %}
 
 {% block body %}
     <div class="dashboard">
@@ -10,7 +10,7 @@
                 <div class="col-md-12 d-flex flex-column align-items-center">
 
                     <div class="page-title">
-                        <h1 class="text-center mb-4">Détail utilisateur</h1>
+                        <h1 class="text-center mb-4">Fiche du compte</h1>
                         <div class="subtitle">{{ user.firstName }} {{ user.lastName }}</div>
                     </div>
 
@@ -20,7 +20,7 @@
                         <table class="table">
                             <tbody>
                             <tr>
-                                <th>Email</th>
+                                <th>Adresse e-mail</th>
                                 <td>{{ user.email }}</td>
                             </tr>
                             <tr>
@@ -31,7 +31,7 @@
                                 <th>Rôles</th>
                                 <td>
                                     {% for role in user.roles %}
-                                        <span class="role-badge">{{ role }}</span>
+                                        <span class="role-badge">{{ {ROLE_ADMIN: 'Administrateur', ROLE_USER: 'Utilisateur'}[role] ?? role }}</span>
                                     {% endfor %}
                                 </td>
                             </tr>
@@ -60,7 +60,7 @@
                                 <td>{{ user.datUpd ? user.datUpd|date('d/m/Y H:i:s') : '-' }}</td>
                             </tr>
                             <tr>
-                                <th>Tentatives de connexion</th>
+                                <th>Essais ratés depuis la dernière connexion</th>
                                 <td>{{ user.loginAttempts }}</td>
                             </tr>
                             <tr>
