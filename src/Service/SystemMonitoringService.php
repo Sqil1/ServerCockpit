@@ -342,8 +342,9 @@ class SystemMonitoringService
 
             $oldData = $oldStats[$interface];
 
-            $deltaRx = $newData['rx_bytes'] - $oldData['rx_bytes'];
-            $deltaTx = $newData['tx_bytes'] - $oldData['tx_bytes'];
+            // Un compteur qui recule vient de repartir de zéro : pas de débit négatif.
+            $deltaRx = max(0, $newData['rx_bytes'] - $oldData['rx_bytes']);
+            $deltaTx = max(0, $newData['tx_bytes'] - $oldData['tx_bytes']);
 
             $rxBytesPerSec = ($timeElapsed > 0) ? $deltaRx / $timeElapsed : 0;
             $txBytesPerSec = ($timeElapsed > 0) ? $deltaTx / $timeElapsed : 0;
@@ -379,7 +380,7 @@ class SystemMonitoringService
     private function getUptime(): string
     {
         $content = trim(file_get_contents($this->procPath.'/uptime'));
-        $uptimeSeconds = (float) explode(' ', $content)[0];
+        $uptimeSeconds = (int) explode(' ', $content)[0];
 
         $days = floor($uptimeSeconds / 86400);
         $hours = floor(($uptimeSeconds % 86400) / 3600);
@@ -391,7 +392,7 @@ class SystemMonitoringService
     // Formatage bytes → KB/MB/GB
     public function formatBytes(int $bytes): string
     {
-        if (0 === $bytes) {
+        if ($bytes <= 0) {
             return '0 B';
         }
 

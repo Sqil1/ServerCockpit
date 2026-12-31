@@ -6,6 +6,7 @@ use App\Repository\UserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -14,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: '`user`')]
 #[UniqueEntity(fields: ['email'], message: 'Un compte avec cet email existe déjà')]
 #[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -127,7 +128,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $roles = $this->roles;
         $roles[] = 'ROLE_USER';
 
-        return array_unique($roles);
+        return array_values(array_unique($roles));
     }
 
     public function setRoles(array $roles): static
@@ -313,6 +314,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $this->lastLogin = $lastLogin;
 
         return $this;
+    }
+
+    /**
+     * Comparé à chaque requête : une différence ferme la session en cours.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $this->getUserIdentifier() === $user->getUserIdentifier()
+            && $this->password === $user->password
+            && $this->getSecurityState() === $user->getSecurityState();
+    }
+
+    /**
+     * Résume ce qui donne accès : état et rôles. Sert aussi à signer « Se souvenir de moi ».
+     */
+    public function getSecurityState(): string
+    {
+        $roles = $this->getRoles();
+        sort($roles);
+
+        return \sprintf('%d|%d|%s', $this->isActive, $this->isLocked, implode(',', $roles));
     }
 
     public function eraseCredentials(): void

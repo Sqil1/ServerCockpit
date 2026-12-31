@@ -1,28 +1,24 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
-use App\Entity\User;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 
-class AuthenticationMessageService
+/**
+ * Le message ne dit jamais si un compte existe, est désactivé ou verrouillé.
+ */
+final class AuthenticationMessageService
 {
-    public function getErrorMessage(string $messageKey, ?User $user = null): string
+    public function getErrorMessage(AuthenticationException $exception): string
     {
-        // Vérifications sur l'utilisateur
-        if ($user) {
-            if (!$user->isActive()) {
-                return 'Votre compte est désactivé. Contactez l\'administrateur.';
-            }
-
-            if ($user->isLocked()) {
-                return 'Compte verrouillé après '.$user->getLoginAttempts().' tentatives. Contactez l\'administrateur.';
-            }
-        }
-
-        // Messages standards
-        return match ($messageKey) {
-            'Invalid credentials.' => 'Email ou mot de passe incorrect',
-            default => 'Erreur de connexion. Veuillez réessayer.',
+        return match (true) {
+            $exception instanceof TooManyLoginAttemptsAuthenticationException => 'Trop d\'essais. Patientez quelques minutes, puis réessayez.',
+            $exception instanceof InvalidCsrfTokenException => 'Le formulaire a expiré. Réessayez.',
+            default => 'Adresse e-mail ou mot de passe incorrect. Si le problème continue, contactez l\'administrateur.',
         };
     }
 }

@@ -14,6 +14,8 @@
                         <div class="subtitle">{{ user.firstName }} {{ user.lastName }}</div>
                     </div>
 
+                    {{ include('components/_flashes.html.twig') }}
+
                     <div class="user-table user-detail">
                         <table class="table">
                             <tbody>
@@ -44,8 +46,8 @@
                             <tr>
                                 <th>Actif</th>
                                 <td>
-                                    <span class="status-badge {{ user.isActive == 'Y' ? 'active' : 'inactive' }}">
-                                        {{ user.isActive == 'Y' ? 'Actif' : 'Inactif' }}
+                                    <span class="status-badge {{ user.isActive ? 'active' : 'inactive' }}">
+                                        {{ user.isActive ? 'Actif' : 'Inactif' }}
                                     </span>
                                 </td>
                             </tr>
@@ -85,6 +87,27 @@
                             <i class="fas fa-edit"></i> Modifier
                         </a>
                     </div>
+
+                    {% if user.id != app.user.id %}
+                        <div class="user-form account-state">
+                            <p>
+                                Un compte désactivé ou verrouillé ne peut plus se connecter, et sa session en cours s'arrête.
+                                Rien n'est effacé : vous pouvez revenir en arrière à tout moment.
+                            </p>
+                            <div class="action-buttons">
+                                {% set actions = [
+                                    user.isActive ? {action: 'disable', label: 'Désactiver le compte'} : {action: 'enable', label: 'Réactiver le compte'},
+                                    user.isLocked ? {action: 'unlock', label: 'Déverrouiller le compte'} : {action: 'lock', label: 'Verrouiller le compte'},
+                                ] %}
+                                {% for item in actions %}
+                                    <form method="post" action="{{ path('app_user_state', {id: user.id, action: item.action}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('account-state-' ~ user.id) }}">
+                                        <button type="submit" class="btn btn-warning">{{ item.label }}</button>
+                                    </form>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
 
                 </div>
             </div>

@@ -49,7 +49,7 @@ class DashboardController extends AbstractController
 
     // API principale - utilisée par le JS pour rafraîchir
     #[Route('/api/system-stats', name: 'api_system_stats', methods: ['GET'])]
-    #[IsGranted('ROLE_ADMIN')]
+    #[IsGranted('ROLE_USER')]
     public function getSystemStats(): JsonResponse
     {
         try {

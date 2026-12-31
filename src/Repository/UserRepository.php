@@ -37,7 +37,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     /**
      * Recherche des utilisateurs avec filtres.
      */
-    public function findBySearchQuery(?string $search = null, ?string $role = null, ?string $isActive = null): QueryBuilder
+    public function findBySearchQuery(?string $search = null, ?string $role = null, ?bool $isActive = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('u')
             ->orderBy('u.datCre', 'DESC');
@@ -52,11 +52,25 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
                 ->setParameter('role', '%'.$role.'%');
         }
 
-        if ($isActive) {
+        if (null !== $isActive) {
             $qb->andWhere('u.isActive = :isActive')
                 ->setParameter('isActive', $isActive);
         }
 
         return $qb;
+    }
+
+    /**
+     * Les autres administrateurs actifs. Leurs lignes restent réservées jusqu'à la fin de la transaction,
+     * pour que deux administrateurs ne se retirent pas leurs droits en même temps.
+     */
+    public function hasOtherActiveAdministrator(User $user): bool
+    {
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM `user` WHERE roles LIKE :role AND is_active = 1 AND is_locked = 0 FOR UPDATE',
+            ['role' => '%"ROLE_ADMIN"%'],
+        );
+
+        return [] !== array_diff(array_map('intval', $ids), [$user->getId()]);
     }
 }

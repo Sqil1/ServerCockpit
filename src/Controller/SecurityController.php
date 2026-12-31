@@ -2,7 +2,6 @@
 
 namespace App\Controller;
 
-use App\Repository\UserRepository;
 use App\Service\AuthenticationMessageService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,24 +11,13 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 class SecurityController extends AbstractController
 {
     #[Route(path: '/login', name: 'app_login')]
-    public function login(
-        AuthenticationUtils $authenticationUtils,
-        UserRepository $userRepository,
-        AuthenticationMessageService $messageService,
-    ): Response {
+    public function login(AuthenticationUtils $authenticationUtils, AuthenticationMessageService $messageService): Response
+    {
         $error = $authenticationUtils->getLastAuthenticationError();
-        $lastUsername = $authenticationUtils->getLastUsername();
-
-        $errorMessage = null;
-        if ($error) {
-            $user = $lastUsername ? $userRepository->findOneBy(['email' => strtolower(trim($lastUsername))]) : null;
-            $errorMessage = $messageService->getErrorMessage($error->getMessageKey(), $user);
-        }
 
         return $this->render('security/login.html.twig', [
-            'last_username' => $lastUsername,
-            'error' => $error,
-            'error_message' => $errorMessage,
+            'last_username' => $authenticationUtils->getLastUsername(),
+            'error_message' => $error ? $messageService->getErrorMessage($error) : null,
         ]);
     }
 

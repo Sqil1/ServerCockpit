@@ -17,6 +17,9 @@ security:
             lazy: true
             provider: app_user_provider
             custom_authenticator: App\Security\AppAuthenticator
+            user_checker: App\Security\UserChecker
+            login_throttling:
+                limiter: app.login_rate_limiter
 #            form_login:
 #                login_path: app_login
 #                check_path: app_login
@@ -35,6 +38,8 @@ security:
                 path: /
                 always_remember_me: false
                 remember_me_parameter: _remember_me
+                # Le cookie ne vaut plus rien si le mot de passe, l'état ou les rôles changent.
+                signature_properties: [password, securityState]
 
             # activate different ways to authenticate
             # https://symfony.com/doc/current/security.html#the-firewall

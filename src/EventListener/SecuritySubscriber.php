@@ -7,6 +7,15 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\CookieTheftException;
+use Symfony\Component\Security\Core\Exception\DisabledException;
+use Symfony\Component\Security\Core\Exception\InvalidCsrfTokenException;
+use Symfony\Component\Security\Core\Exception\LockedException;
+use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Symfony\Component\Security\Core\Signature\Exception\InvalidSignatureException;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
@@ -50,10 +59,35 @@ class SecuritySubscriber implements EventSubscriberInterface
 
     public function onLoginFailure(LoginFailureEvent $event): void
     {
-        $request = $event->getRequest();
-        $email = $request->request->get('_username');
+        $email = $event->getRequest()->request->getString('_username');
+        $reason = $this->failureReason($event->getException());
 
-        $this->createLog('LOGIN_FAILED', null, 'Tentative échouée : '.$email);
+        // Sans adresse e-mail, l'essai vient du cookie « Se souvenir de moi ».
+        $description = '' === $email
+            ? 'Reconnexion automatique refusée ('.$reason.')'
+            : 'Tentative échouée ('.$reason.') : '.$email;
+
+        $this->createLog('LOGIN_FAILED', null, $description);
+    }
+
+    /**
+     * La personne voit toujours le même message ; la vraie raison ne va que dans le journal.
+     */
+    private function failureReason(AuthenticationException $exception): string
+    {
+        // Symfony cache la vraie erreur derrière un « mauvais identifiants ».
+        $cause = $exception->getPrevious() ?? $exception;
+
+        return match (true) {
+            $cause instanceof UserNotFoundException => 'compte inconnu',
+            $cause instanceof DisabledException => 'compte désactivé',
+            $cause instanceof LockedException => 'compte verrouillé',
+            $cause instanceof TooManyLoginAttemptsAuthenticationException => 'trop d\'essais',
+            $cause instanceof InvalidCsrfTokenException => 'formulaire expiré',
+            $cause instanceof CookieTheftException, $cause instanceof InvalidSignatureException => 'cookie refusé',
+            $cause instanceof BadCredentialsException => 'mot de passe incorrect',
+            default => 'autre raison',
+        };
     }
 
     private function createLog(string $action, ?User $user, string $description): void

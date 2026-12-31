@@ -2,7 +2,7 @@
 
 namespace App\Tests\Functional\Security;
 
-use App\Repository\UserRepository;
+use App\DataFixtures\TestUserFixtures;
 use App\Tests\Support\FunctionalTestCase;
 
 class LoginTest extends FunctionalTestCase
@@ -24,7 +24,7 @@ class LoginTest extends FunctionalTestCase
         // ACT (suite) - Remplir le formulaire
         $form = $crawler->selectButton('Se connecter')->form([
             '_username' => 'admin@example.com',
-            '_password' => 'admin123',
+            '_password' => TestUserFixtures::ADMIN_PASSWORD,
         ]);
 
         $client->submit($form);
@@ -52,31 +52,71 @@ class LoginTest extends FunctionalTestCase
         $this->assertSelectorExists('.alert-danger');
     }
 
-    public function testAccountLockedAfter5FailedAttempts(): void
+    /**
+     * Ancienne règle : cinq erreurs verrouillaient le compte, et un inconnu pouvait bloquer l'administrateur.
+     */
+    public function testTenFailuresFromOneAddressDoNotBlockAnotherAddress(): void
     {
-        $client = $this->client;
+        for ($i = 0; $i < 10; ++$i) {
+            $this->login(self::ADMIN, 'mauvais', server: ['REMOTE_ADDR' => '203.0.113.7']);
+        }
+        self::assertFalse($this->findUser(self::ADMIN)->isLocked());
 
-        $userRepository = static::getContainer()->get(UserRepository::class);
-        $user = $userRepository->findOneBy(['email' => 'admin@example.com']);
-        $user->setLoginAttempts(4);
+        $this->login(self::ADMIN, TestUserFixtures::ADMIN_PASSWORD, server: ['REMOTE_ADDR' => '203.0.113.7']);
+        self::assertResponseRedirects('/login', message: 'Après dix erreurs, cette adresse doit attendre.');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.alert-danger', 'Trop d\'essais');
 
-        $entityManager = static::getContainer()->get('doctrine')->getManager();
-        $entityManager->flush();
+        $this->login(self::ADMIN, TestUserFixtures::ADMIN_PASSWORD, server: ['REMOTE_ADDR' => '198.51.100.4']);
+        self::assertResponseRedirects('/dashboard/');
+    }
 
-        $crawler = $client->request('GET', '/login');
+    public function testOneAddressIsSlowedDownEvenWhenItChangesAccount(): void
+    {
+        for ($i = 0; $i < 50; ++$i) {
+            $this->login("inconnu$i@example.com", 'mauvais', server: ['REMOTE_ADDR' => '203.0.113.7']);
+        }
 
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('h1', 'Connexion');
+        $this->login(self::ADMIN, TestUserFixtures::ADMIN_PASSWORD, server: ['REMOTE_ADDR' => '203.0.113.7']);
+        self::assertResponseRedirects('/login');
+    }
 
-        $form = $crawler->selectButton('Se connecter')->form([
-            '_username' => 'admin@example.com',
-            '_password' => 'mauvais',
-        ]);
+    public function testMessageIsTheSameWhateverTheReason(): void
+    {
+        $this->createUser('desactive@example.com', active: false);
+        $locked = $this->createUser('verrouille@example.com');
+        $locked->lock();
+        $this->entityManager()->flush();
 
-        $client->submit($form);
+        $messages = [];
+        foreach ([
+            [self::USER, 'mauvais'],
+            ['inconnu@example.com', 'mauvais'],
+            ['desactive@example.com', 'mauvais'],
+            ['desactive@example.com', self::PASSWORD],
+            ['verrouille@example.com', 'mauvais'],
+            ['verrouille@example.com', self::PASSWORD],
+        ] as [$email, $password]) {
+            $this->login($email, $password);
+            $messages[] = trim($this->client->followRedirect()->filter('.alert-danger')->text());
+        }
 
-        $user = $userRepository->findOneBy(['email' => 'admin@example.com']);
-        $this->assertTrue($user->isLocked());
-        $this->assertEquals(5, $user->getLoginAttempts());
+        self::assertCount(1, array_unique($messages), implode("\n", $messages));
+    }
+
+    public function testRealReasonGoesToTheAuditLog(): void
+    {
+        $this->createUser('desactive@example.com', active: false);
+        $this->login('desactive@example.com', self::PASSWORD);
+        $this->login('inconnu@example.com', 'mauvais');
+        $this->login(self::USER, 'mauvais');
+
+        $descriptions = $this->entityManager()->getConnection()
+            ->fetchFirstColumn("SELECT description FROM audit_log WHERE action = 'LOGIN_FAILED' ORDER BY id");
+
+        self::assertCount(3, $descriptions);
+        self::assertStringContainsString('compte désactivé', $descriptions[0]);
+        self::assertStringContainsString('compte inconnu', $descriptions[1]);
+        self::assertStringContainsString('mot de passe incorrect', $descriptions[2]);
     }
 }

@@ -9,6 +9,10 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class TestUserFixtures extends Fixture
 {
+    // Mots de passe fictifs, réservés aux tests et au développement.
+    public const ADMIN_PASSWORD = 'mot-fictif-admin';
+    public const USER_PASSWORD = 'mot-fictif-simple';
+
     public function __construct(
         private UserPasswordHasherInterface $passwordHasher,
     ) {
@@ -25,7 +29,7 @@ class TestUserFixtures extends Fixture
 
         $hashedPassword = $this->passwordHasher->hashPassword(
             $admin,
-            'admin123'
+            self::ADMIN_PASSWORD
         );
         $admin->setPassword($hashedPassword);
 
@@ -43,7 +47,7 @@ class TestUserFixtures extends Fixture
 
         $hashedPassword = $this->passwordHasher->hashPassword(
             $user,
-            'user123'
+            self::USER_PASSWORD
         );
         $user->setPassword($hashedPassword);
 
