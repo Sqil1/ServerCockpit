@@ -43,6 +43,8 @@ L'application ne parle ni à Docker, ni à systemd. Sur le serveur, `server/serv
 
 États : `running`, `starting`, `degraded`, `stopped`, `failed`, `missing`, `unknown`.
 
+`missing` veut dire que Docker ou systemd a répondu clairement que ce nom n'existe pas. Une réponse incomprise, ou un outil qui ne répond pas, donne `unknown`. Le script n'utilise pas les réglages Docker de root : il interroge le Docker local par défaut.
+
 Fichier absent, abîmé, avec un champ imprévu, ou vieux de plus de trois minutes : « État inconnu ».
 
 ## Installation sur le serveur
