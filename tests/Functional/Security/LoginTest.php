@@ -2,17 +2,17 @@
 
 namespace App\Tests\Functional\Security;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use App\Repository\UserRepository;
+use App\Tests\Support\FunctionalTestCase;
 
-class LoginTest extends WebTestCase
+class LoginTest extends FunctionalTestCase
 {
 
     public function testLoginSuccessful(): void
     {
         // ARRANGE
         // → Je prépare un faux navigateur
-        $client = static::createClient();
+        $client = $this->client;
 
         // 2️⃣ ACT
         // → Je vais sur la page login et je me connecte
@@ -37,7 +37,7 @@ class LoginTest extends WebTestCase
 
     public function testLoginWithWrongPassword(): void
     {
-        $client = static::createClient();
+        $client = $this->client;
         $crawler = $client->request('GET', '/login');
 
         $form = $crawler->selectButton('Se connecter')->form([
@@ -55,7 +55,7 @@ class LoginTest extends WebTestCase
 
     public function testAccountLockedAfter5FailedAttempts(): void
     {
-        $client = static::createClient();
+        $client = $this->client;
 
         $userRepository = static::getContainer()->get(UserRepository::class);
         $user = $userRepository->findOneBy(['email' => 'admin@example.com']);
