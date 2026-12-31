@@ -65,7 +65,7 @@ C'est la règle la plus importante d'une application partagée.
 ## 5. Site et API
 
 - [ ] Requêtes préparées partout, sorties échappées, jeton CSRF sur chaque formulaire.
-- [ ] Politique CSP stricte, sans script écrit dans la page.
+- [x] Politique CSP stricte, sans script écrit dans la page.
 - [ ] Cookies `Secure`, `HttpOnly`, `SameSite`, préfixe `__Host-`.
 - [ ] HTTPS forcé : un jour au début, un an quand tout est stable.
 - [ ] En-têtes contre l'affichage dans un cadre, la fuite de l'adresse d'origine et la devinette du type de fichier.
