@@ -27,3 +27,6 @@ yarn-error.log
 
 # Réglages de l'éditeur, propres à chaque poste
 /.idea/
+
+# Aide pour éditeur, refaite par Symfony à chaque construction
+/config/reference.php
