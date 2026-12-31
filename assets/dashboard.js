@@ -66,6 +66,20 @@ const RENDERERS = {
     },
 };
 
+function updateOverview({ problems, sites, services }) {
+    const section = document.getElementById('overview');
+    fillList(section, problems, (set, problem, element) => {
+        ['state', 'name', 'kind', 'detail'].forEach((field) => set(field, problem[field]));
+        element.querySelector('[data-field="name"]').setAttribute('href', problem.url);
+        const badge = element.querySelector('[data-field="badge"]');
+        badge.className = `state-badge state-${problem.tone}`;
+        badge.querySelector('i').className = `fas ${problem.icon}`;
+    });
+    section.querySelector('[data-field="none"]').hidden = problems.length > 0;
+    section.querySelector(':scope > p > [data-field="sites"]').textContent = sites;
+    section.querySelector(':scope > p > [data-field="services"]').textContent = services;
+}
+
 class DashboardMonitoring {
     constructor(root) {
         this.root = root;
@@ -161,7 +175,9 @@ class DashboardMonitoring {
             }
             if (!response.ok) throw new Error(`réponse ${response.status}`);
 
-            this.update((await response.json()).blocks);
+            const { blocks, overview } = await response.json();
+            this.update(blocks);
+            updateOverview(overview);
             this.errorCount = 0;
             this.showError(null);
         } catch (error) {

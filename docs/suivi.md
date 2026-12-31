@@ -4,11 +4,12 @@
 
 - Lots 0 à 3 relus et fusionnés dans `develop`.
 - Lot 4 terminé, sur `feature/connexion-renforcee`, pas encore fusionné.
+- Lot 5 terminé, sur `feature/sites-et-services`, qui part du lot 4. Pas encore fusionné. Le script du serveur et les minuteurs sont écrits, pas installés.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Lot 5, sur `feature/sites-et-services`, depuis `feature/connexion-renforcee`.
+Relire et fusionner les lots 4 puis 5, et valider les décisions D19 à D27. Ensuite seulement, le plan du lot 6.
 
 ## Décisions
 
@@ -35,6 +36,13 @@ Lot 5, sur `feature/sites-et-services`, depuis `feature/connexion-renforcee`.
 | D18 | L'application n'est accessible que par un VPN, jamais depuis Internet. Pas de second code. À revoir si elle s'ouvre à Internet | L'accès demande déjà le VPN et un mot de passe | Validée | 4 |
 | D19 | Un refus de connexion dure au moins une seconde | Une ancienne empreinte se calcule moins vite qu'une nouvelle : sans durée commune, la réponse renseignerait sur le compte | Prise | 4 |
 | D20 | Une empreinte refaite a sa propre ligne au journal, « mot de passe inchangé » | « Mot de passe modifié » serait faux | Prise | 4 |
+| D21 | Un site se contrôle sur les ports 80 et 443 seulement ; une seule adresse privée derrière un nom suffit à le refuser | Ne pas offrir un moyen de fouiller le réseau du serveur | Prise | 5 |
+| D22 | Pas de « ? » ni de « # » dans l'adresse d'un site | Une clé s'y cache souvent, et tous les comptes voient l'adresse | Prise | 5 |
+| D23 | Vingt sites actifs au plus | Vingt sites muets occupent déjà plus de trois minutes, sur cinq | Prise | 5 |
+| D24 | « Lent » au-delà de 2 secondes ; « Contrôle trop ancien » au-delà de 15 minutes | Trois passages manqués : le dernier résultat ne dit plus rien | Prise | 5 |
+| D25 | Un contrôle compte jusqu'au suivant, dix minutes au plus ; un échec isolé baisse la disponibilité sans être une panne | Ne jamais compter comme en ligne un temps que personne n'a regardé | Prise | 5 |
+| D26 | Un champ imprévu dans le fichier des services fait tout refuser | Il pourrait s'agir d'un secret recopié par erreur | Prise | 5 |
+| D27 | Le retour de la migration refuse d'effacer des sites enregistrés | L'ancienne version fonctionne avec ces tables en place | Prise | 5 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 6 |
 
 ## Historique
@@ -45,3 +53,4 @@ Lot 5, sur `feature/sites-et-services`, depuis `feature/connexion-renforcee`.
 - 31 décembre 2026, lot 2 : journal écrit avec le changement qu'il décrit, auteurs et dates, purge, index, pagination.
 - 31 décembre 2026, lot 3 : mesures testées avec des fichiers fictifs, mise à jour toutes les 5 secondes, menu, téléphone, textes en français, icônes servies par l'application.
 - 31 décembre 2026, lot 4 : essais de connexion comptés un par un, durée de réponse commune, argon2id, tableau des comptes et en-tête sur téléphone.
+- 31 décembre 2026, lot 5 : sites contrôlés par une commande, services lus dans un fichier écrit par le serveur, résumé sur le tableau de bord. Essayé avec un faux site local, sans site réel.

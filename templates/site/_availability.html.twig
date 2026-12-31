@@ -1,0 +1,7 @@
+{# Un pourcentage ne se lit jamais sans le temps réellement contrôlé. #}
+{% if availability is null or availability.percentage is null %}
+    <span>Pas encore de mesure</span>
+{% else %}
+    <span><strong>{{ availability.percentage|number_format(2, ',', ' ') }} %</strong>
+    {% if availability.unchecked >= 60 %}<small>({{ availability.unchecked|duration }} sans contrôle)</small>{% endif %}</span>
+{% endif %}

@@ -492,9 +492,36 @@ body:has(.dashboard) {
 .text-muted { color: rgba(255, 255, 255, 0.6); }
 
 // Responsive
+@media (max-width: 1450px) {
+  // Cinq entrées de menu : on resserre, puis le menu passe sur sa propre ligne.
+  .dashboard-header .header-content {
+    gap: 1rem;
+  }
+
+  .nav-menu {
+    gap: 0.25rem;
+
+    .nav-link { padding: 0.75rem; }
+  }
+
+  .user-profile span { max-width: 160px; }
+}
+
 @media (max-width: 1400px) {
   .monitoring-widgets {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 1250px) {
+  .dashboard-header {
+    .header-content { flex-wrap: wrap; }
+
+    .nav-menu {
+      order: 3;
+      width: 100%;
+      justify-content: center;
+    }
   }
 }
 

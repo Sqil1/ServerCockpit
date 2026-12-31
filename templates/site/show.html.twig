@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ site.name }}{% endblock %}
+
+{% block body %}
+    {% set state = site.stateAt(now) %}
+    <div class="dashboard">
+        {{ include('header/header.html.twig') }}
+        <main class="container-user mt-4">
+            <div class="page-title">
+                <h1 class="text-center mb-4">{{ site.name }}</h1>
+                <div class="subtitle">Page affichée à {{ now|date('H:i') }}. <a href="{{ path('app_site_show', {id: site.id}) }}">Actualiser</a></div>
+            </div>
+
+            {{ include('components/_flashes.html.twig') }}
+            {% if site.isArchived %}
+                <div class="alert alert-danger">Ce site est archivé : il n'est plus contrôlé.</div>
+            {% endif %}
+            {% if site.hasCertificateAlertAt(now) %}
+                <div class="alert alert-danger" role="alert">{{ (site.certificateExpiresAt - now)|certificate_text }} Renouvelez-le avant le {{ site.certificateExpiresAt|date('d/m/Y à H:i') }}.</div>
+            {% endif %}
+
+            <div class="user-table user-detail">
+                <table class="table">
+                    <tbody>
+                        <tr>
+                            <th>État</th>
+                            <td>
+                                {{ include('components/_state.html.twig', {tone: state.tone, icon: state.icon, label: state.label}) }}
+                                {% if site.hasUnconfirmedFailure %}<div>Le dernier contrôle a échoué. Un second échec de suite le dira hors ligne.</div>{% endif %}
+                            </td>
+                        </tr>
+                        <tr><th>Adresse du site</th><td>{{ site.url }}</td></tr>
+                        <tr><th>Réponse attendue</th><td>Code {{ site.expectedStatus }}{% if site.expectedText is not null %}, avec le texte « {{ site.expectedText }} »{% endif %}</td></tr>
+                        <tr>
+                            <th>Dernier contrôle</th>
+                            <td>
+                                {% if site.lastCheckedAt is null %}Jamais
+                                {% else %}{{ site.lastCheckedAt|date('d/m/Y H:i') }} :
+                                    {{ site.lastFailure ? site.lastFailure.label : 'réponse correcte' }}{{ site.lastStatusCode ? ', code ' ~ site.lastStatusCode }}, en {{ (site.lastDurationMs / 1000)|number_format(2, ',', ' ') }} s
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr><th>Certificat</th><td>{{ site.certificateExpiresAt is null ? 'Aucun certificat relevé' : 'Valable jusqu\'au ' ~ site.certificateExpiresAt|date('d/m/Y') }}</td></tr>
+                        <tr><th>Disponibilité sur 24 heures</th><td>{{ include('site/_availability.html.twig', {availability: day}) }}</td></tr>
+                        <tr><th>Disponibilité sur 30 jours</th><td>{{ include('site/_availability.html.twig', {availability: month}) }}</td></tr>
+                        <tr><th>Suivi depuis</th><td>{{ site.watchedSince|date('d/m/Y H:i') }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <section class="note-block">
+                <h2>Comment lire ces chiffres</h2>
+                <p>
+                    Disponibilité = temps en ligne ÷ temps contrôlé. Un contrôle compte jusqu'au suivant, dix minutes au plus.
+                    Le temps sans contrôle n'est compté ni en ligne ni hors ligne. Un échec isolé baisse la disponibilité, sans être une panne.
+                </p>
+            </section>
+
+            <section class="note-block outages">
+                <h2>Dernières pannes, sur 30 jours</h2>
+                {% if outages is empty %}
+                    <p>{{ month.checked > 0 ? 'Aucune panne pendant le temps contrôlé.' : 'Aucun contrôle pour le moment.' }}</p>
+                {% else %}
+                    <ul>
+                        {% for outage in outages %}
+                            <li>
+                                {{ outage.start|date('d/m/Y H:i') }} :
+                                {% if outage.end is null %}en cours au dernier contrôle, depuis {{ (now - outage.start)|duration }}{% else %}{{ (outage.end - outage.start)|duration }}{% endif %}
+                                {%- if outage.isUncertain %} au plus, car des contrôles ont manqué{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            {% if checks is not empty %}
+                <section class="note-block">
+                    <h2>Derniers contrôles</h2>
+                    <ul>
+                        {% for check in checks %}
+                            <li>{{ check.checkedAt|date('d/m/Y H:i') }} : {{ check.failure ? check.failure.label : 'réponse correcte' }}{{ check.statusCode ? ', code ' ~ check.statusCode }}, en {{ (check.durationMs / 1000)|number_format(2, ',', ' ') }} s</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+
+            <div class="action-buttons">
+                <a href="{{ path('app_site_index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Retour à la liste</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_site_edit', {id: site.id}) }}" class="btn btn-outline-warning"><i class="fas fa-edit" aria-hidden="true"></i> Modifier</a>
+                    {% set actions = site.isArchived ? ['restore'] : [site.isPaused ? 'resume' : 'pause', 'archive'] %}
+                    {% for action in actions %}
+                        <form method="post" action="{{ path('app_site_state', {id: site.id, action: action}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('site-state-' ~ site.id) }}">
+                            <button type="submit" class="btn btn-outline-secondary">{{ {pause: 'Mettre en pause', resume: 'Reprendre le suivi', archive: 'Archiver', restore: 'Remettre dans la liste'}[action] }}</button>
+                        </form>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            {% if is_granted('ROLE_ADMIN') and not site.isArchived %}
+                <p class="page-note">En pause ou archivé, un site n'est plus contrôlé. Rien n'est effacé, et vous pouvez revenir en arrière.</p>
+            {% endif %}
+        </main>
+    </div>
+{% endblock %}

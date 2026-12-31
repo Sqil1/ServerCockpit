@@ -24,6 +24,21 @@
 
                 <div id="monitoring-error" class="alert alert-danger" role="alert" hidden></div>
 
+                <section id="overview" class="overview" aria-labelledby="overview-title">
+                    <h2 id="overview-title">Sites et services</h2>
+                    <p data-field="none"{{ overview.problems is not empty ? ' hidden' }}>Aucun problème relevé.</p>
+                    <ul data-list>
+                        {% for problem in overview.problems %}
+                            {{ include('dashboard/_problem.html.twig') }}
+                        {% endfor %}
+                    </ul>
+                    <template>{{ include('dashboard/_problem.html.twig', {problem: {tone: 'neutral', icon: '', state: '', url: '', name: '', kind: '', detail: ''}}) }}</template>
+                    <p>
+                        <a class="table-link" href="{{ path('app_site_index') }}" data-field="sites">{{ overview.sites }}</a>
+                        <a class="table-link" href="{{ path('app_service_index') }}" data-field="services">{{ overview.services }}</a>
+                    </p>
+                </section>
+
                 <div class="monitoring-controls">
                     <button type="button" id="toggle-monitoring" class="btn btn-warning">
                         <i class="fas fa-pause" aria-hidden="true"></i> Pause

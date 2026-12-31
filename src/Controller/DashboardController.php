@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\MonitoringSnapshot;
+use App\Service\OverviewBuilder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,18 +17,18 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class DashboardController extends AbstractController
 {
     #[Route('/', name: 'index', methods: ['GET'])]
-    public function index(MonitoringSnapshot $snapshot): Response
+    public function index(MonitoringSnapshot $snapshot, OverviewBuilder $overview): Response
     {
-        return $this->render('dashboard/dashboard.html.twig', ['blocks' => $snapshot->take()]);
+        return $this->render('dashboard/dashboard.html.twig', ['blocks' => $snapshot->take(), 'overview' => $overview->build()]);
     }
 
     /**
      * Lue par le tableau de bord pour se mettre à jour.
      */
     #[Route('/api/system-stats', name: 'api_system_stats', methods: ['GET'])]
-    public function getSystemStats(MonitoringSnapshot $snapshot): JsonResponse
+    public function getSystemStats(MonitoringSnapshot $snapshot, OverviewBuilder $overview): JsonResponse
     {
-        return $this->json(['blocks' => $snapshot->take()]);
+        return $this->json(['blocks' => $snapshot->take(), 'overview' => $overview->build()]);
     }
 
     /**

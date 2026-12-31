@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Sites{% endblock %}
+
+{% block body %}
+    <div class="dashboard">
+        {{ include('header/header.html.twig') }}
+        <main class="container-user mt-4">
+            <div class="page-title">
+                <h1 class="text-center mb-4">Sites</h1>
+                <div class="subtitle">Page affichée à {{ now|date('H:i') }}. <a href="{{ path('app_site_index') }}">Actualiser</a></div>
+            </div>
+
+            {{ include('components/_flashes.html.twig') }}
+
+            {% if sites is empty %}
+                <div class="empty-state">
+                    <p>Aucun site suivi. Cette page montre si vos sites répondent, à quelle vitesse, et quand leur certificat expire.</p>
+                    {% if not is_granted('ROLE_ADMIN') %}<p>Un administrateur peut en ajouter.</p>{% endif %}
+                </div>
+            {% else %}
+                <div class="user-table">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Site</th>
+                                <th>État</th>
+                                <th>Durée de réponse</th>
+                                <th>Disponibilité, 24 heures</th>
+                                <th>Disponibilité, 30 jours</th>
+                                <th>Certificat</th>
+                                <th>Dernier contrôle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for site in sites %}
+                                {% set state = site.stateAt(now) %}
+                                <tr>
+                                    <td data-label="Site"><a class="table-link" href="{{ path('app_site_show', {id: site.id}) }}">{{ site.name }}</a></td>
+                                    <td data-label="État">
+                                        {{ include('components/_state.html.twig', {tone: state.tone, icon: state.icon, label: state.label}) }}
+                                        {% if site.hasUnconfirmedFailure %}<small>Un échec, à confirmer</small>{% endif %}
+                                    </td>
+                                    <td data-label="Durée de réponse">{{ site.lastDurationMs is null ? '-' : (site.lastDurationMs / 1000)|number_format(2, ',', ' ') ~ ' s' }}</td>
+                                    <td data-label="24 heures">{{ include('site/_availability.html.twig', {availability: day[site.id] ?? null}) }}</td>
+                                    <td data-label="30 jours">{{ include('site/_availability.html.twig', {availability: month[site.id] ?? null}) }}</td>
+                                    <td data-label="Certificat">
+                                        {% if site.certificateExpiresAt is null %}-
+                                        {% elseif site.hasCertificateAlertAt(now) %}{{ include('components/_state.html.twig', {tone: 'warning', icon: 'fa-triangle-exclamation', label: (site.certificateExpiresAt - now)|certificate_text}) }}
+                                        {% else %}jusqu'au {{ site.certificateExpiresAt|date('d/m/Y') }}{% endif %}
+                                    </td>
+                                    <td data-label="Dernier contrôle">{{ site.lastCheckedAt is null ? 'Jamais' : 'il y a ' ~ (now - site.lastCheckedAt)|duration }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if is_granted('ROLE_ADMIN') %}
+                <div class="action-buttons">
+                    <a href="{{ path('app_site_new') }}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Ajouter un site</a>
+                </div>
+            {% endif %}
+
+            {% if archived is not empty %}
+                <section class="note-block">
+                    <h2>Sites archivés</h2>
+                    <p>Ils ne sont plus contrôlés. Seuls les administrateurs les voient.</p>
+                    <ul>
+                        {% for site in archived %}
+                            <li><a class="table-link" href="{{ path('app_site_show', {id: site.id}) }}">{{ site.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </main>
+    </div>
+{% endblock %}
