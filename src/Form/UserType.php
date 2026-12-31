@@ -13,6 +13,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotNull;
 
 /**
  * @extends AbstractType<User>
@@ -57,6 +58,14 @@ final class UserType extends AbstractType
                     'Actif' => true,
                     'Inactif' => false,
                 ],
+                'invalid_message' => 'Choisissez « Actif » ou « Inactif ».',
+                'constraints' => [new NotNull(message: 'Choisissez « Actif » ou « Inactif ».')],
+                // Sans réponse valable, le compte garde son état.
+                'setter' => static function (User $user, ?bool $active): void {
+                    if (null !== $active) {
+                        $user->setIsActive($active);
+                    }
+                },
                 'disabled' => $options['is_own_account'],
                 'help' => $ownAccountHelp,
             ])

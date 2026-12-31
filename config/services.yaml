@@ -8,6 +8,8 @@ parameters:
     app.os_release_path: '%env(resolve:APP_OS_RELEASE_PATH)%'
     app.network_file: '%env(resolve:APP_NETWORK_FILE)%'
     app.disk_path: '%env(resolve:APP_DISK_PATH)%'
+    # Durée minimale d'une connexion refusée.
+    app.login_refusal_seconds: 1.0
 
 services:
     # default configuration for services in *this* file
@@ -40,3 +42,8 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+when@test:
+    parameters:
+        # La durée est contrôlée par LoginRefusalDelayTest, avec une horloge fixe.
+        app.login_refusal_seconds: 0.0

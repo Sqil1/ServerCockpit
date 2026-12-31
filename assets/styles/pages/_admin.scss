@@ -384,15 +384,32 @@
   align-items: center;
   justify-content: center;
 }
-// Un nom très long passe à la ligne ; un tableau trop large défile dans son cadre au lieu d'être coupé.
-.page-title,
-.user-table .user-value {
+.page-title {
   overflow-wrap: anywhere;
 }
 
-// Une date se coupe entre le jour et l'heure, jamais au milieu.
-.user-table .user-date {
-  overflow-wrap: normal;
+// La colonne prend la largeur du mot le plus long, jusqu'à la largeur maximale : seul un mot
+// plus long encore est coupé. Un tableau trop large défile dans son cadre.
+.user-table .user-value {
+  max-width: 14rem;
+  overflow-wrap: break-word;
+}
+
+// Douze colonnes sur un écran moyen : on serre un peu, pour garder les boutons visibles.
+@media (max-width: 1500px) {
+  .user-table:not(.user-detail) .table {
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding-left: 0.35rem;
+      padding-right: 0.35rem;
+    }
+
+    .user-value {
+      padding: 0.3rem 0.45rem;
+    }
+  }
 }
 
 .user-table {

@@ -1,0 +1,3 @@
+framework:
+    # Des fichiers dans var/ : même dossier pour le site et les commandes, rien à installer.
+    lock: 'flock://%kernel.project_dir%/var/lock/%kernel.environment%'
