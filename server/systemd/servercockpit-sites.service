@@ -1,0 +1,14 @@
+# Contrôle les sites suivis. À adapter : compte et dossier de l'application.
+[Unit]
+Description=Contrôle des sites suivis par ServerCockpit
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Le même compte que le site web : les deux partagent var/.
+User=www-data
+WorkingDirectory=/var/www/servercockpit
+ExecStart=/usr/bin/php bin/console app:sites:check --env=prod --no-interaction
+TimeoutStartSec=290
+NoNewPrivileges=yes
