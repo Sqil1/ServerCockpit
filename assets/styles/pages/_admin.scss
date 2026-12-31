@@ -158,6 +158,32 @@
 }
 
 // Style pour le formulaire utilisateur
+// Messages : fond clair, pour rester lisibles sur le dégradé
+.dashboard .alert {
+  background: $white;
+
+  &.alert-success { color: #1b5e20; border: 1px solid $success-color; }
+  &.alert-danger { color: #8b1a10; border: 1px solid $error-color; }
+}
+
+.user-form {
+  .help-text { color: rgba(255, 255, 255, 0.9); font-size: 0.9rem; }
+
+  .invalid-feedback {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: $white;
+    color: #8b1a10;
+    border-radius: $border-radius;
+
+    ul { list-style: none; }
+  }
+}
+
+.account-state {
+  margin-top: 1.5rem;
+}
+
 .user-form {
   width: 90%;
   max-width: 600px;
@@ -238,6 +264,10 @@
     margin-top: 2rem;
   }
 
+
+  p {
+    color: rgba(255, 255, 255, 0.9);
+  }
 
   .log-data-preview {
     color: #6ee7b7;

@@ -379,7 +379,7 @@ class SystemMonitoringService
     private function getUptime(): string
     {
         $content = trim(file_get_contents($this->procPath.'/uptime'));
-        $uptimeSeconds = (float) explode(' ', $content)[0];
+        $uptimeSeconds = (int) explode(' ', $content)[0];
 
         $days = floor($uptimeSeconds / 86400);
         $hours = floor(($uptimeSeconds % 86400) / 3600);

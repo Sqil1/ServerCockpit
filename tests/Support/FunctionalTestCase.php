@@ -14,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * Chaque test part d'une base propre, avec les seuls comptes fictifs.
@@ -22,6 +23,10 @@ use Symfony\Component\Console\Output\BufferedOutput;
  */
 abstract class FunctionalTestCase extends WebTestCase
 {
+    public const ADMIN = 'admin@example.com';
+    public const USER = 'user@example.com';
+    public const PASSWORD = 'mot-fictif-camille';
+
     private static bool $databaseReady = false;
 
     protected KernelBrowser $client;
@@ -31,6 +36,10 @@ abstract class FunctionalTestCase extends WebTestCase
         $this->client = static::createClient();
         self::prepareDatabase();
         $this->loadUsers();
+        // Les essais de connexion d'un test ne doivent pas ralentir le suivant.
+        if (static::getContainer()->has('cache.rate_limiter')) {
+            static::getContainer()->get('cache.rate_limiter')->clear();
+        }
     }
 
     protected function entityManager(): EntityManagerInterface
@@ -45,6 +54,48 @@ abstract class FunctionalTestCase extends WebTestCase
         self::assertInstanceOf(User::class, $user, 'Compte fictif introuvable : '.$email);
 
         return $user;
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    protected function createUser(string $email, array $roles = ['ROLE_USER'], bool $active = true): User
+    {
+        $user = (new User())
+            ->setEmail($email)
+            ->setUsername(strstr($email, '@', true) ?: $email)
+            ->setFirstName('Camille')
+            ->setLastName('Fictif')
+            ->setRoles($roles)
+            ->setIsActive($active)
+            ->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword(new User(), self::PASSWORD));
+        $this->entityManager()->persist($user);
+        $this->entityManager()->flush();
+
+        return $user;
+    }
+
+    /**
+     * Passe par le vrai formulaire de connexion.
+     *
+     * @param array<string, string> $server
+     */
+    protected function login(string $email, string $password, bool $rememberMe = false, array $server = []): void
+    {
+        $crawler = $this->client->request('GET', '/login', server: $server);
+        $form = $crawler->selectButton('Se connecter')->form(['_username' => $email, '_password' => $password]);
+        if ($rememberMe) {
+            $form['_remember_me'] = 'on';
+        }
+        $this->client->submit($form, [], $server);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    protected function url(string $route, array $parameters = []): string
+    {
+        return static::getContainer()->get('router')->generate($route, $parameters);
     }
 
     private static function prepareDatabase(): void

@@ -85,12 +85,6 @@ parameters:
 			path: src/Form/AuditLogSearchType.php
 
 		-
-			message: '#^Class App\\Form\\UserType extends generic class Symfony\\Component\\Form\\AbstractType but does not specify its types\: TData$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/Form/UserType.php
-
-		-
 			message: '#^Method App\\Repository\\AuditLogRepository\:\:findDistinctActions\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -105,12 +99,6 @@ parameters:
 		-
 			message: '#^Instanceof between App\\Entity\\User and App\\Entity\\User will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
-			count: 1
-			path: src/Security/AppAuthenticator.php
-
-		-
-			message: '#^Parameter \#2 \$exception of method Symfony\\Component\\Security\\Http\\Authenticator\\AbstractLoginFormAuthenticator\:\:onAuthenticationFailure\(\) expects Symfony\\Component\\Security\\Core\\Exception\\AuthenticationException, Exception given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Security/AppAuthenticator.php
 

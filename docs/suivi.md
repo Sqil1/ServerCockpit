@@ -2,12 +2,12 @@
 
 ## État
 
-- Lot 0 terminé sur `feature/socle`, pas encore fusionné.
+- Lots 0 et 1 terminés, pas encore fusionnés. Chaque branche part de la précédente : `feature/socle`, `feature/comptes-et-droits`.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Lot 1, sur `feature/comptes-et-droits`, depuis `feature/socle`.
+Lot 2, sur `feature/journal-fiable`, depuis `feature/comptes-et-droits`.
 
 ## Décisions
 
@@ -24,9 +24,12 @@ Lot 1, sur `feature/comptes-et-droits`, depuis `feature/socle`.
 | D8 | Développement dans WSL, avec des conteneurs propres au projet ; plus de WAMP | Même système que la cible, rien à installer sur le poste | Validée | 0 |
 | D9 | webpack reste en 5.111 | Encore 5 ne copie pas les images avec les versions suivantes | Prise | 0 |
 | D10 | Rattacher `main` à la première mise en ligne | Rien n'est en ligne | Validée | 6 |
+| D11 | Dix essais par compte et adresse IP, puis un par minute ; cinquante par adresse IP, puis cinq par minute | Valeurs de départ de `docs/SECURITE.md` | Prise | 1 |
+| D12 | Un changement de rôle annule aussi « Se souvenir de moi » | Plus prudent : la personne se reconnecte avec ses nouveaux droits | Prise | 1 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 5 |
 
 ## Historique
 
 - 31 décembre 2026 : lecture du dépôt, essai local avec des comptes fictifs, préparation des lots.
 - 31 décembre 2026, lot 0 : installation par conteneurs, migrations depuis une base vide, `composer qa`, bibliothèques à jour. Prouvé depuis un clone neuf.
+- 31 décembre 2026, lot 1 : droits, état des comptes, règles des mots de passe, limite d'essais, test « route × rôle ».

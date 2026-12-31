@@ -1,0 +1,5 @@
+{% for type in ['success', 'danger'] %}
+    {% for message in app.flashes(type) %}
+        <div class="alert alert-{{ type }}" role="{{ type == 'danger' ? 'alert' : 'status' }}">{{ message }}</div>
+    {% endfor %}
+{% endfor %}

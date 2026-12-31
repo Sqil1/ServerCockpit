@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\User;
+use App\Security\PasswordPolicy;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -53,8 +54,9 @@ class CreateAdminCommand extends Command
         $lastName = $io->ask('Nom de famille', 'Système');
 
         $password = $io->askHidden('Mot de passe', function ($value) {
-            if (empty($value) || strlen($value) < 6) {
-                throw new \Exception('Le mot de passe doit faire au moins 6 caractères');
+            $errors = $this->validator->validate($value, PasswordPolicy::constraints(true));
+            if (count($errors) > 0) {
+                throw new \Exception((string) $errors->get(0)->getMessage());
             }
 
             return $value;
