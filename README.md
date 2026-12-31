@@ -1,0 +1,67 @@
+# ServerCockpit
+
+Surveille un serveur Linux personnel depuis une page web : processeur, mémoire, disque, réseau et charge. Avec comptes et journal d'audit.
+
+Symfony 6.4, PHP 8.2 ou plus, MySQL ou MariaDB, Webpack Encore.
+
+## Installer pour développer
+
+Il faut Git et Docker, sous Linux ou dans WSL sous Windows. PHP, Node et la base tournent dans des conteneurs.
+
+1. Créer `.env.local`, jamais commité, avec vos propres valeurs :
+
+   ```
+   APP_SECRET=une-longue-valeur-au-hasard
+   MARIADB_DATABASE=servercockpit
+   MARIADB_USER=servercockpit
+   MARIADB_PASSWORD=un-mot-de-passe
+   MARIADB_ROOT_PASSWORD=un-autre-mot-de-passe
+   DATABASE_URL="mysql://servercockpit:un-mot-de-passe@database:3306/servercockpit?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
+   ```
+
+   Pour une valeur au hasard : `openssl rand -hex 32`.
+
+2. Démarrer et installer :
+
+   ```
+   docker compose up -d --build
+   docker compose exec app composer install
+   docker compose exec app npm ci
+   docker compose exec app npm run build
+   docker compose exec app php bin/console doctrine:migrations:migrate -n
+   docker compose exec app php bin/console app:create-admin
+   ```
+
+3. Ouvrir <http://127.0.0.1:18090/login>.
+
+L'ordre compte : npm utilise un paquet fourni par Composer. Si votre compte Linux n'a pas le numéro 1000, ajoutez `APP_UID` et `APP_GID` devant `docker compose`. Pour un autre port : `APP_PORT`.
+
+### Comptes fictifs
+
+`docker compose exec app php bin/console doctrine:fixtures:load` crée des comptes de test. **Cette commande efface d'abord toute la base.** Elle n'existe pas en production.
+
+### Sans Docker
+
+Installer PHP 8.2 ou plus (`intl`, `pdo_mysql`), Node 22 et MySQL ou MariaDB, puis lancer les mêmes commandes sans `docker compose exec app`. Sous Windows sans WSL, `/proc` n'existe pas : `.env` explique comment utiliser les fichiers fictifs. Cette façon de faire n'est pas contrôlée.
+
+## Commandes utiles
+
+| Commande, après `docker compose exec app` | Rôle |
+|---|---|
+| `composer qa` | Lance tous les contrôles |
+| `composer qa:style:corriger` | Remet le code en forme |
+| `php bin/phpunit` | Lance les tests seuls |
+| `npm run watch` | Recompile les styles et les scripts à chaque changement |
+
+Les tests effacent leur propre base, dans le conteneur `database_test`. Ils ne touchent pas à la base de développement.
+
+`docker compose stop` arrête tout et garde les données.
+
+## Base créée avant les migrations
+
+À n'utiliser que si la table `audit_log` existe déjà et que `migrate` échoue pour cette raison. Sauvegarder avant.
+
+```
+php bin/console doctrine:migrations:sync-metadata-storage
+php bin/console doctrine:migrations:version "App\Migrations\Version20260130131706" --add -n
+```

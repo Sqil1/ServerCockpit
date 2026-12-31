@@ -19,8 +19,9 @@ Ce fichier l'emporte sur les fichiers généraux de `docs/`.
 
 | Règle générale | Ici |
 |---|---|
-| `make qa` | `composer qa` : `make` n'est pas fourni avec Windows. |
-| PostgreSQL | MySQL ou MariaDB : la migration existante et le serveur l'utilisent déjà. |
+| `make qa` | `docker compose exec app composer qa`. |
+| Poste de développement | WSL. PHP, Node et MariaDB dans des conteneurs propres au projet, ouverts sur 127.0.0.1 seulement. |
+| PostgreSQL | MySQL ou MariaDB : la migration existante et le serveur l'utilisent déjà. Développement et tests sur MariaDB 10.11. |
 | Clair et sombre | L'interface n'a qu'un thème. Contrôle à 360 et 1280 pixels. |
 | Second code obligatoire | Application d'authentification et codes de secours, avant la mise en ligne (lot 4). Pas de courriel. |
 | Export et suppression par la personne | Désactivation par un administrateur, et durée de conservation du journal. |

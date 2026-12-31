@@ -6,7 +6,7 @@
 - But : surveiller un serveur Linux personnel depuis une page web (processeur, mémoire, disque, réseau, charge), avec comptes et journal d'audit.
 - Utilisateurs : le propriétaire du serveur et quelques comptes de confiance. Pas d'inscription publique, pas de clients.
 - Technique : Symfony 6.4, PHP 8.2 ou plus, Doctrine, MySQL ou MariaDB, Twig, Webpack Encore, Bootstrap 5, SCSS.
-- Développement : Windows avec WAMP. `/proc` n'y existe pas : le code le lit par `PROC_PATH`, jamais en dur.
+- Développement : WSL, avec PHP, Node et MariaDB dans des conteneurs Docker propres au projet. Le code lit `/proc` par `PROC_PATH`, jamais en dur.
 - Cible : un serveur Linux.
 - En ligne : pas encore de version étiquetée.
 
@@ -38,7 +38,7 @@
 
 ## Contrôles
 
-- Commande complète : `composer qa` (créée au lot 0 ; elle marche aussi sous Windows, sans `make`). Elle doit être verte avant de dire « terminé ».
+- Commande complète : `docker compose exec app composer qa`. Elle doit être verte avant de dire « terminé ».
 - Une correction : un test qui échoue avant et réussit après.
 - Un écran modifié : contrôle dans le navigateur à 360 et 1280 pixels, console sans erreur.
 - Une migration : aller, retour, aller, sur une base remplie.
