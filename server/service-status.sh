@@ -9,7 +9,9 @@ set -eu
 umask 022
 LC_ALL=C
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
-export LC_ALL PATH
+# Docker n'a pas à lire les réglages ni les identifiants de root : ce dossier n'existe pas, exprès.
+DOCKER_CONFIG=/nonexistent
+export LC_ALL PATH DOCKER_CONFIG
 
 LIST=${1:-/etc/servercockpit/services.list}
 OUTPUT=${2:-/var/lib/servercockpit/services.json}
@@ -35,11 +37,16 @@ to_number() {
 
 print_service() {
     case "$2" in
-        running | degraded) started=$3 ;;
-        *) started=null ;;
+        running | degraded) since=$3 ;;
+        *) since=null ;;
     esac
     # Le nom est déjà vérifié, les autres valeurs viennent de listes fermées : aucun caractère à protéger.
-    printf '{"name":"%s","state":"%s","startedAt":%s,"restarts":%s}' "$1" "$2" "$started" "$4"
+    printf '{"name":"%s","state":"%s","startedAt":%s,"restarts":%s}' "$1" "$2" "$since" "$4"
+}
+
+# Une valeur dans la réponse de systemctl. Vide si elle manque ou si elle est donnée deux fois.
+property() {
+    printf '%s\n' "$answer" | sed -n "s/^$1=//p" | awk 'NR == 1 { value = $0 } END { if (NR == 1) print value }'
 }
 
 read_systemd() {
@@ -47,52 +54,62 @@ read_systemd() {
         print_service "$1" unknown null null
         return
     fi
-    load=$(printf '%s\n' "$answer" | sed -n 's/^LoadState=//p')
-    active=$(printf '%s\n' "$answer" | sed -n 's/^ActiveState=//p')
-    if [ "$load" = not-found ]; then
-        print_service "$1" missing null null
-        return
-    fi
-    case "$active" in
-        active | reloading) state=running ;;
-        activating) state=starting ;;
-        inactive | deactivating) state=stopped ;;
-        failed) state=failed ;;
+    load=$(property LoadState)
+    case "$load $(property ActiveState)" in
+        ' '*) state=unknown ;;
+        # « not-found » seul ne suffit pas : un service peut encore tourner après l'effacement de son fichier.
+        'not-found inactive') state=missing ;;
+        *' active' | *' reloading' | *' refreshing') state=running ;;
+        *' activating') state=starting ;;
+        *' inactive' | *' deactivating') state=stopped ;;
+        *' failed') state=failed ;;
         *) state=unknown ;;
     esac
-    print_service "$1" "$state" \
-        "$(to_seconds "$(printf '%s\n' "$answer" | sed -n 's/^ActiveEnterTimestamp=//p')")" \
-        "$(to_number "$(printf '%s\n' "$answer" | sed -n 's/^NRestarts=//p')")"
+    case "$state" in
+        missing | unknown) print_service "$1" "$state" null null ;;
+        *) print_service "$1" "$state" "$(to_seconds "$(property ActiveEnterTimestamp)")" "$(to_number "$(property NRestarts)")" ;;
+    esac
 }
 
 read_docker() {
-    if ! answer=$(timeout 5 docker inspect --type container --format '{{.Name}} {{.State.Status}} {{.State.StartedAt}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' -- "$1" 2>&1); then
-        case "$answer" in
-            *[Nn]'o such container'*) print_service "$1" missing null null ;;
-            *) print_service "$1" unknown null null ;;
-        esac
+    # Les avertissements vont à part : mêlés à la réponse, ils la rendraient illisible.
+    if ! answer=$(timeout 5 docker inspect --type container --format '{{.Name}} {{.State.Status}} {{.State.StartedAt}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' -- "$1" 2>"$errors"); then
+        # « missing » seulement si Docker le dit, pour ce nom exactement.
+        if grep -iq '^Error.*: No such container: ' "$errors" && grep -Fq "o such container: $1" "$errors"; then
+            print_service "$1" missing null null
+        else
+            print_service "$1" unknown null null
+        fi
         return
     fi
-    # Découpe la réponse en cinq mots, sans développer « * » ou « ? ».
+    # Découpe la réponse en mots, sans développer « * » ou « ? ».
     set -f
     wanted=$1
     # shellcheck disable=SC2086
     set -- $answer
     set +f
-    if [ "${1:-}" != "/$wanted" ]; then
-        print_service "$wanted" missing null null
+    # Cinq mots, et le bon nom : Docker accepte aussi un début d'identifiant, donc un autre conteneur.
+    if [ "$#" -ne 5 ] || [ "$1" != "/$wanted" ]; then
+        print_service "$wanted" unknown null null
         return
     fi
-    case "${2:-} ${5:-}" in
+    started=$(to_seconds "$3")
+    restarts=$(to_number "$4")
+    case "$2 $5" in
         'running unhealthy') state=degraded ;;
         'running starting') state=starting ;;
-        'running '*) state=running ;;
+        'running healthy' | 'running none' | 'running -') state=running ;;
         'restarting '*) state=starting ;;
         'exited '* | 'created '* | 'paused '* | 'removing '*) state=stopped ;;
         'dead '*) state=failed ;;
         *) state=unknown ;;
     esac
-    print_service "$wanted" "$state" "$(to_seconds "${3:-}")" "$(to_number "${4:-}")"
+    # Un conteneur en marche a forcément une date, et tous ont un nombre de redémarrages.
+    case "$state $started $restarts" in
+        'running null '* | 'degraded null '* | *' null') state=unknown restarts=null ;;
+    esac
+    [ "$state" != unknown ] || restarts=null
+    print_service "$wanted" "$state" "$started" "$restarts"
 }
 
 # Toute la liste est vérifiée avant la première commande.
@@ -130,8 +147,10 @@ print_all() {
 }
 
 # Écrit à côté, puis renomme : un lecteur voit l'ancien fichier ou le nouveau, jamais une moitié.
+errors=$(mktemp)
+trap 'rm -f "$errors"' EXIT
 temporary=$(mktemp "$OUTPUT.XXXXXX")
-trap 'rm -f "$temporary"' EXIT
+trap 'rm -f "$errors" "$temporary"' EXIT
 trap 'exit 1' HUP INT TERM
 {
     # La date est prise au début : si la lecture traîne, le fichier paraît plus vieux, pas plus récent.

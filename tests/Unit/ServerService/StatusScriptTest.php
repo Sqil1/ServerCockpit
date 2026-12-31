@@ -35,13 +35,30 @@ final class StatusScriptTest extends TestCase
               nginx.service) printf 'LoadState=loaded\nActiveState=active\nActiveEnterTimestamp=Fri 2026-01-02 03:04:05 UTC\nNRestarts=2\nEnvironment=CLE=valeur-secrete\n' ;;
               panne.service) printf 'LoadState=loaded\nActiveState=failed\nActiveEnterTimestamp=\nNRestarts=5\n' ;;
               arret.timer) printf 'LoadState=loaded\nActiveState=inactive\nActiveEnterTimestamp=\n' ;;
+              efface.service) printf 'LoadState=not-found\nActiveState=active\nActiveEnterTimestamp=Fri 2026-01-02 03:04:05 UTC\nNRestarts=0\n' ;;
+              bavard.service) echo 'Warning: The unit file changed on disk.' >&2; printf 'LoadState=loaded\nActiveState=active\nActiveEnterTimestamp=Fri 2026-01-02 03:04:05 UTC\nNRestarts=0\n' ;;
+              vide.service) ;;
+              etrange.service) echo 'Reponse imprevue' ;;
+              partiel.service) printf 'ActiveState=active\nActiveEnterTimestamp=Fri 2026-01-02 03:04:05 UTC\nNRestarts=0\n' ;;
               absent.service) printf 'LoadState=not-found\nActiveState=inactive\nActiveEnterTimestamp=\nNRestarts=0\n' ;;
               *) exit 1 ;;
             esac
             SH);
         $this->tool('docker', <<<'SH'
+            # Comme le vrai outil : il se plaint d'un réglage illisible, puis répond.
+            [ -n "${DOCKER_CONFIG:-}" ] || echo 'WARNING: Error loading config file: open /root/.docker/config.json: permission denied' >&2
             for name do :; done
             case "$name" in
+              bavard) echo 'WARNING: un autre avertissement' >&2; echo '/bavard running 2026-01-02T03:04:05Z 0 -' ;;
+              bavard-absent) echo 'WARNING: un autre avertissement' >&2; echo 'Error response from daemon: No such container: bavard-absent' >&2; exit 1 ;;
+              vide) ;;
+              etrange) echo 'Reponse imprevue' ;;
+              tronque) echo '/tronque running' ;;
+              trop-long) echo '/trop-long running 2026-01-02T03:04:05Z 0 - autre' ;;
+              deux-lignes) echo 'WARNING: sur la mauvaise sortie'; echo '/deux-lignes running 2026-01-02T03:04:05Z 0 -' ;;
+              sans-date) echo '/sans-date running bientot 0 -' ;;
+              autre-sante) echo '/autre-sante running 2026-01-02T03:04:05Z 0 nouvelle' ;;
+              refus) echo 'permission denied while trying to connect to the Docker daemon socket' >&2; exit 1 ;;
               web-fictif) echo '/web-fictif running 2026-01-02T03:04:05.123456789Z 1 healthy' ;;
               malade) echo '/malade running 2026-01-02T03:04:05Z 0 unhealthy' ;;
               boucle) echo '/boucle restarting 2026-01-02T03:04:05Z 40 -' ;;
@@ -68,6 +85,11 @@ final class StatusScriptTest extends TestCase
             systemd arret.timer
             systemd absent.service
             systemd refuse.service
+            systemd efface.service
+            systemd bavard.service
+            systemd vide.service
+            systemd etrange.service
+            systemd partiel.service
             docker web-fictif
             docker malade
             docker boucle
@@ -75,6 +97,16 @@ final class StatusScriptTest extends TestCase
             docker abc
             docker inconnu
             docker coupe
+            docker bavard
+            docker bavard-absent
+            docker vide
+            docker etrange
+            docker tronque
+            docker trop-long
+            docker deux-lignes
+            docker sans-date
+            docker autre-sante
+            docker refus
             TXT);
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
 
@@ -92,14 +124,30 @@ final class StatusScriptTest extends TestCase
             ['arret.timer', ServiceState::Stopped, null, null],
             ['absent.service', ServiceState::Missing, null, null],
             ['refuse.service', ServiceState::Unknown, null, null],
+            // Fichier effacé, mais service encore en marche : il n'est pas introuvable.
+            ['efface.service', ServiceState::Running, $start, 0],
+            ['bavard.service', ServiceState::Running, $start, 0],
+            ['vide.service', ServiceState::Unknown, null, null],
+            ['etrange.service', ServiceState::Unknown, null, null],
+            ['partiel.service', ServiceState::Unknown, null, null],
             ['web-fictif', ServiceState::Running, $start, 1],
             ['malade', ServiceState::Degraded, $start, 0],
             ['boucle', ServiceState::Starting, null, 40],
             ['fini', ServiceState::Stopped, null, 0],
-            // Docker accepte un début d'identifiant : ce n'est pas le conteneur demandé.
-            ['abc', ServiceState::Missing, null, null],
+            // Docker accepte un début d'identifiant : la réponse parle d'un autre conteneur.
+            ['abc', ServiceState::Unknown, null, null],
             ['inconnu', ServiceState::Missing, null, null],
             ['coupe', ServiceState::Unknown, null, null],
+            ['bavard', ServiceState::Running, $start, 0],
+            ['bavard-absent', ServiceState::Missing, null, null],
+            ['vide', ServiceState::Unknown, null, null],
+            ['etrange', ServiceState::Unknown, null, null],
+            ['tronque', ServiceState::Unknown, null, null],
+            ['trop-long', ServiceState::Unknown, null, null],
+            ['deux-lignes', ServiceState::Unknown, null, null],
+            ['sans-date', ServiceState::Unknown, null, null],
+            ['autre-sante', ServiceState::Unknown, null, null],
+            ['refus', ServiceState::Unknown, null, null],
         ], array_map(static fn (ServiceStatus $s): array => [$s->name, $s->state, $s->startedAt, $s->restarts], $report->services));
     }
 
