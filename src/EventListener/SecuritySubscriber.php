@@ -2,11 +2,10 @@
 
 namespace App\EventListener;
 
-use App\Entity\AuditLog;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Enum\AuditAction;
+use App\Service\AuditLogger;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\CookieTheftException;
@@ -20,12 +19,10 @@ use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 
-class SecuritySubscriber implements EventSubscriberInterface
+final class SecuritySubscriber implements EventSubscriberInterface
 {
-    public function __construct(
-        private EntityManagerInterface $entityManager,
-        private RequestStack $requestStack,
-    ) {
+    public function __construct(private readonly AuditLogger $auditLogger)
+    {
     }
 
     public static function getSubscribedEvents(): array
@@ -44,7 +41,7 @@ class SecuritySubscriber implements EventSubscriberInterface
             return;
         }
 
-        $this->createLog('LOGIN', $user, 'Connexion réussie');
+        $this->auditLogger->log(AuditAction::Login, 'User', $user->getId(), 'Connexion réussie', $user);
     }
 
     public function onLogout(LogoutEvent $event): void
@@ -54,7 +51,7 @@ class SecuritySubscriber implements EventSubscriberInterface
             return;
         }
 
-        $this->createLog('LOGOUT', $user, 'Déconnexion');
+        $this->auditLogger->log(AuditAction::Logout, 'User', $user->getId(), 'Déconnexion', $user);
     }
 
     public function onLoginFailure(LoginFailureEvent $event): void
@@ -67,7 +64,7 @@ class SecuritySubscriber implements EventSubscriberInterface
             ? 'Reconnexion automatique refusée ('.$reason.')'
             : 'Tentative échouée ('.$reason.') : '.$email;
 
-        $this->createLog('LOGIN_FAILED', null, $description);
+        $this->auditLogger->log(AuditAction::LoginFailed, 'User', description: $description);
     }
 
     /**
@@ -88,23 +85,5 @@ class SecuritySubscriber implements EventSubscriberInterface
             $cause instanceof BadCredentialsException => 'mot de passe incorrect',
             default => 'autre raison',
         };
-    }
-
-    private function createLog(string $action, ?User $user, string $description): void
-    {
-        $request = $this->requestStack->getCurrentRequest();
-
-        $auditLog = new AuditLog();
-        $auditLog->setAction($action);
-        $auditLog->setEntityType('User');
-        $auditLog->setEntityId($user?->getId());
-        $auditLog->setUser($user);
-        $auditLog->setDescription($description);
-        if ($request) {
-            $auditLog->setIpAddress($request->getClientIp());
-            $auditLog->setUserAgent($request->headers->get('User-Agent'));
-        }
-        $this->entityManager->persist($auditLog);
-        $this->entityManager->flush();
     }
 }

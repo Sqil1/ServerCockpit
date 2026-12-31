@@ -2,12 +2,12 @@
 
 ## État
 
-- Lots 0 et 1 terminés, pas encore fusionnés. Chaque branche part de la précédente : `feature/socle`, `feature/comptes-et-droits`.
+- Lots 0 à 2 terminés, pas encore fusionnés. Chaque branche part de la précédente : `feature/socle`, `feature/comptes-et-droits`, `feature/journal-fiable`.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Lot 2, sur `feature/journal-fiable`, depuis `feature/comptes-et-droits`.
+Lot 3, sur `feature/ecrans-monitoring`, depuis `feature/journal-fiable`.
 
 ## Décisions
 
@@ -26,6 +26,8 @@ Lot 2, sur `feature/journal-fiable`, depuis `feature/comptes-et-droits`.
 | D10 | Rattacher `main` à la première mise en ligne | Rien n'est en ligne | Validée | 6 |
 | D11 | Dix essais par compte et adresse IP, puis un par minute ; cinquante par adresse IP, puis cinq par minute | Valeurs de départ de `docs/SECURITE.md` | Prise | 1 |
 | D12 | Un changement de rôle annule aussi « Se souvenir de moi » | Plus prudent : la personne se reconnecte avec ses nouveaux droits | Prise | 1 |
+| D13 | Le journal s'écrit en SQL direct dans la transaction de Doctrine | Une ligne n'existe que si le changement existe | Prise | 2 |
+| D14 | La purge laisse une ligne au journal quand elle efface | Expliquer l'absence des anciennes lignes | Prise | 2 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 5 |
 
 ## Historique
@@ -33,3 +35,4 @@ Lot 2, sur `feature/journal-fiable`, depuis `feature/comptes-et-droits`.
 - 31 décembre 2026 : lecture du dépôt, essai local avec des comptes fictifs, préparation des lots.
 - 31 décembre 2026, lot 0 : installation par conteneurs, migrations depuis une base vide, `composer qa`, bibliothèques à jour. Prouvé depuis un clone neuf.
 - 31 décembre 2026, lot 1 : droits, état des comptes, règles des mots de passe, limite d'essais, test « route × rôle ».
+- 31 décembre 2026, lot 2 : journal écrit avec le changement qu'il décrit, auteurs et dates, purge, index, pagination.
