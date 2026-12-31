@@ -1,128 +1,113 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Service;
 
+use App\Exception\MeasureUnavailableException;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Lit les mesures du serveur. Chaque méthode lève MeasureUnavailableException si la lecture échoue.
+ *
+ * Processeur et réseau comparent deux lectures : sans lecture précédente, ils renvoient null.
+ *
+ * @phpstan-type Counters array<string, array<string, int>>
+ */
 class SystemMonitoringService
 {
-    private string $procPath;
-    private string $osReleasePath;
-    private int $cacheLifetime = 2;
+    /**
+     * En dessous, l'écart entre deux lectures est trop court pour dire quelque chose.
+     */
+    private const MIN_AGE = 2.0;
+
+    /**
+     * Au-delà, la moyenne ne décrit plus ce qui se passe maintenant.
+     */
+    private const MAX_AGE = 60;
 
     public function __construct(
-        string $procPath,
-        string $osReleasePath,
+        private readonly string $procPath,
+        private readonly string $osReleasePath,
+        private readonly string $networkFile,
+        private readonly string $diskPath,
+        private readonly CacheItemPoolInterface $cache,
+        private readonly ClockInterface $clock,
     ) {
-        $this->procPath = $procPath;
-        $this->osReleasePath = $osReleasePath;
     }
 
-    // CPU - Avec cache et delta
-    public function getCpuUsage(): array
+    /**
+     * @return array{total: float, cores: list<array{name: string, percentage: float}>}|null
+     */
+    public function getCpuUsage(): ?array
     {
-        $cacheFile = __DIR__.'/../../var/cache/cpu_cache.json';
-        $currentStats = $this->readCpuStats();
+        return $this->compareWithPrevious('cpu', $this->readCpuCounters(), static function (array $old, array $new): ?array {
+            $total = null;
+            $cores = [];
 
-        if (file_exists($cacheFile)) {
-            $cachedData = json_decode(file_get_contents($cacheFile), true);
-            $age = time() - $cachedData['timestamp'];
+            foreach ($new as $name => $counters) {
+                $elapsed = $counters['total'] - ($old[$name]['total'] ?? $counters['total']);
+                // Compteur reparti de zéro, ou cœur nouveau : l'écart ne veut rien dire.
+                if ($elapsed <= 0 || !isset($old[$name]['free'])) {
+                    continue;
+                }
 
-            if ($age >= $this->cacheLifetime) {
-                $oldStats = $cachedData['stats'];
-                $result = $this->calculateDelta($oldStats, $currentStats);
+                $free = $counters['free'] - $old[$name]['free'];
+                // « iowait » peut reculer un peu : on reste entre 0 et 100.
+                $percentage = round(max(0, min(100, 100 * ($elapsed - $free) / $elapsed)), 1);
 
-                file_put_contents($cacheFile, json_encode([
-                    'stats' => $currentStats,
-                    'timestamp' => time(),
-                    'lastResult' => $result,
-                ]));
-
-                return $result;
+                if ('cpu' === $name) {
+                    $total = $percentage;
+                } else {
+                    $cores[] = ['name' => 'Cœur '.substr($name, 3), 'percentage' => $percentage];
+                }
             }
 
-            return $cachedData['lastResult'] ?? [];
-        }
-
-        file_put_contents($cacheFile, json_encode([
-            'stats' => $currentStats,
-            'timestamp' => time(),
-            'lastResult' => [],
-        ]));
-
-        return [];
+            return null === $total ? null : ['total' => $total, 'cores' => $cores];
+        });
     }
 
-    // Mémoire - Lecture directe
+    /**
+     * @return array{percentage: float, formatted: array{total: string, available: string, used: string}}
+     */
     public function getMemoryUsage(): array
     {
-        $meminfoPath = rtrim($this->procPath, '/').'/meminfo';
-        $content = file_get_contents($meminfoPath);
-
-        if (false === $content) {
-            throw new \RuntimeException("Impossible de lire {$meminfoPath}");
+        $content = $this->read('meminfo');
+        $total = $this->readMemoryLine($content, 'MemTotal');
+        $available = $this->readMemoryLine($content, 'MemAvailable');
+        if (0 === $total) {
+            throw new MeasureUnavailableException('MemTotal vaut zéro dans meminfo.');
         }
 
-        $lines = explode("\n", $content);
-        $memTotal = 0;
-        $memAvailable = 0;
-
-        foreach ($lines as $line) {
-            if ('' === $line) {
-                continue;
-            }
-
-            if (str_starts_with($line, 'MemTotal:')) {
-                $parts = preg_split('/\s+/', trim($line));
-                if (isset($parts[1]) && is_numeric($parts[1])) {
-                    $memTotal = (int) $parts[1];
-                }
-            }
-
-            if (str_starts_with($line, 'MemAvailable:')) {
-                $parts = preg_split('/\s+/', trim($line));
-                if (isset($parts[1]) && is_numeric($parts[1])) {
-                    $memAvailable = (int) $parts[1];
-                }
-            }
-        }
-
-        $memUsed = max(0, $memTotal - $memAvailable);
-        $percentageUsed = ($memTotal > 0) ? ($memUsed / $memTotal) * 100 : 0;
+        $used = max(0, $total - $available);
 
         return [
-            'total' => $memTotal,
-            'available' => $memAvailable,
-            'used' => $memUsed,
-            'percentage' => round($percentageUsed, 1),
+            'percentage' => round(100 * $used / $total, 1),
             'formatted' => [
-                'total' => $this->formatBytes($memTotal * 1024),
-                'available' => $this->formatBytes($memAvailable * 1024),
-                'used' => $this->formatBytes($memUsed * 1024),
+                'total' => $this->formatBytes($total),
+                'available' => $this->formatBytes($available),
+                'used' => $this->formatBytes($used),
             ],
         ];
     }
 
-    // Disque - Lecture directe
-    public function getDiskUsage(string $path = '/'): array
+    /**
+     * @return array{total: float, percentage: float, formatted: array{total: string, free: string, used: string}}
+     */
+    public function getDiskUsage(): array
     {
-        if (!is_dir($path)) {
-            throw new \RuntimeException("Le chemin {$path} n'est pas un répertoire valide");
-        }
-
-        $total = disk_total_space($path);
-        $free = disk_free_space($path);
-
-        if (false === $total || false === $free) {
-            throw new \RuntimeException("Impossible de lire les informations du disque pour {$path}");
+        $total = is_dir($this->diskPath) ? @disk_total_space($this->diskPath) : false;
+        $free = is_dir($this->diskPath) ? @disk_free_space($this->diskPath) : false;
+        if (false === $total || false === $free || $total <= 0) {
+            throw new MeasureUnavailableException(\sprintf('Disque illisible : « %s ».', $this->diskPath));
         }
 
         $used = $total - $free;
-        $percentage = ($total > 0) ? ($used / $total) * 100 : 0;
 
         return [
             'total' => $total,
-            'free' => $free,
-            'used' => $used,
-            'percentage' => round($percentage, 1),
+            'percentage' => round(100 * $used / $total, 1),
             'formatted' => [
                 'total' => $this->formatBytes($total),
                 'free' => $this->formatBytes($free),
@@ -131,274 +116,226 @@ class SystemMonitoringService
         ];
     }
 
-    // Réseau - Avec cache et delta (comme le CPU)
-    public function getNetworkStats(): array
+    /**
+     * @return list<array{name: string, received: string, sent: string}>|null
+     */
+    public function getNetworkStats(): ?array
     {
-        $cacheFile = __DIR__.'/../../var/cache/network_cache.json';
-        $currentStats = $this->readNetworkStats();
+        return $this->compareWithPrevious('network', $this->readNetworkCounters(), function (array $old, array $new, float $seconds): ?array {
+            $interfaces = [];
 
-        if (file_exists($cacheFile)) {
-            $cachedData = json_decode(file_get_contents($cacheFile), true);
-            $age = time() - $cachedData['timestamp'];
+            foreach ($new as $name => $counters) {
+                $received = $counters['received'] - ($old[$name]['received'] ?? \PHP_INT_MAX);
+                $sent = $counters['sent'] - ($old[$name]['sent'] ?? \PHP_INT_MAX);
+                // Compteur reparti de zéro, ou interface nouvelle : débit inconnu jusqu'à la prochaine lecture.
+                if ($received < 0 || $sent < 0) {
+                    continue;
+                }
 
-            if ($age >= $this->cacheLifetime) {
-                $oldStats = $cachedData['stats'];
-                $result = $this->calculateNetworkDelta($oldStats, $currentStats, $age);
-
-                file_put_contents($cacheFile, json_encode([
-                    'stats' => $currentStats,
-                    'timestamp' => time(),
-                    'lastResult' => $result,
-                ]));
-
-                return $result;
+                $interfaces[] = [
+                    'name' => (string) $name,
+                    'received' => $this->formatBytes($received / $seconds).'/s',
+                    'sent' => $this->formatBytes($sent / $seconds).'/s',
+                ];
             }
 
-            return $cachedData['lastResult'] ?? [];
-        }
-
-        file_put_contents($cacheFile, json_encode([
-            'stats' => $currentStats,
-            'timestamp' => time(),
-            'lastResult' => [],
-        ]));
-
-        return [];
+            return $interfaces ?: null;
+        });
     }
 
-    // Load Average - Lecture directe
+    /**
+     * @return array{load1: float, load5: float, load15: float, load1_percent: float, load5_percent: float, load15_percent: float, running_processes: int, total_processes: int}
+     */
     public function getLoadAverage(): array
     {
-        $loadavgPath = rtrim($this->procPath, '/').'/loadavg';
-        $content = file_get_contents($loadavgPath);
-
-        if (false === $content) {
-            throw new \RuntimeException("Impossible de lire {$loadavgPath}");
+        if (1 !== preg_match('~^([\d.]+) ([\d.]+) ([\d.]+) (\d+)/(\d+) ~', $this->read('loadavg'), $parts)) {
+            throw new MeasureUnavailableException('Contenu inattendu dans loadavg.');
         }
 
-        $parts = preg_split('/\s+/', trim($content));
-        $load1 = (float) $parts[0];
-        $load5 = (float) $parts[1];
-        $load15 = (float) $parts[2];
-
-        $processesParts = explode('/', $parts[3]);
-        $runningProcesses = (int) $processesParts[0];
-        $totalProcesses = (int) $processesParts[1];
-
-        $cpuCores = $this->getCpuCores();
+        $cores = $this->countCores();
+        // Une charge de 1 occupe un processeur entier.
+        $percent = static fn (string $load): float => round(100 * (float) $load / $cores, 1);
 
         return [
-            'load1' => $load1,
-            'load5' => $load5,
-            'load15' => $load15,
-            'load1_percent' => round(($load1 / $cpuCores) * 100, 1),
-            'load5_percent' => round(($load5 / $cpuCores) * 100, 1),
-            'load15_percent' => round(($load15 / $cpuCores) * 100, 1),
-            'cpu_cores' => $cpuCores,
-            'running_processes' => $runningProcesses,
-            'total_processes' => $totalProcesses,
+            'load1' => (float) $parts[1],
+            'load5' => (float) $parts[2],
+            'load15' => (float) $parts[3],
+            'load1_percent' => $percent($parts[1]),
+            'load5_percent' => $percent($parts[2]),
+            'load15_percent' => $percent($parts[3]),
+            'running_processes' => (int) $parts[4],
+            'total_processes' => (int) $parts[5],
         ];
     }
 
-    // Infos système
+    /**
+     * @return array{hostname: string, os: string, architecture: string, kernel: string, uptime: string, cpu_cores: int, php_version: string}
+     */
     public function getSystemInfo(): array
     {
-        $os = 'Unknown';
-        if (file_exists($this->osReleasePath)) {
-            $osData = parse_ini_file($this->osReleasePath);
-            $os = $osData['PRETTY_NAME'] ?? $osData['NAME'] ?? 'Linux';
-        }
+        $release = is_readable($this->osReleasePath) ? @parse_ini_file($this->osReleasePath, false, \INI_SCANNER_RAW) : false;
 
         return [
-            'hostname' => gethostname(),
-            'os' => $os,
+            'hostname' => gethostname() ?: 'inconnu',
+            'os' => $release['PRETTY_NAME'] ?? $release['NAME'] ?? 'inconnu',
             'architecture' => php_uname('m'),
             'kernel' => php_uname('r'),
-            'uptime' => $this->getUptime(),
-            'cpu_cores' => $this->getCpuCores(),
-            'php_version' => PHP_VERSION,
+            'uptime' => $this->readUptime(),
+            'cpu_cores' => $this->countCores(),
+            'php_version' => \PHP_VERSION,
         ];
     }
 
-    // Lecture brute des stats CPU depuis /proc/stat
-    private function readCpuStats(): array
+    public function formatBytes(int|float $bytes): string
     {
-        $procInfoPath = rtrim($this->procPath, '/').'/stat';
-        $content = file_get_contents($procInfoPath);
-
-        if (false === $content) {
-            throw new \RuntimeException("Impossible de lire {$procInfoPath}");
+        if ($bytes < 1) {
+            return '0 o';
         }
 
-        $lines = explode("\n", $content);
-        $cpus = [];
+        $units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+        $power = min(\count($units) - 1, (int) floor(log($bytes, 1024)));
 
-        foreach ($lines as $line) {
-            if (empty(trim($line)) || !str_starts_with($line, 'cpu')) {
-                continue;
-            }
-
-            $parts = preg_split('/\s+/', trim($line));
-
-            if (count($parts) < 5) {
-                continue;
-            }
-
-            $name = $parts[0];
-            $values = array_slice($parts, 1);
-            $values = array_map('intval', $values);
-            $total = array_sum($values);
-
-            $idle = isset($parts[4]) ? (int) $parts[4] : 0;
-            $iowait = isset($parts[5]) ? (int) $parts[5] : 0;
-            $idleAll = $idle + $iowait;
-
-            $cpus[$name] = [
-                'total' => $total,
-                'idleAll' => $idleAll,
-            ];
-        }
-
-        return $cpus;
+        return number_format($bytes / 1024 ** $power, 0 === $power ? 0 : 2, ',', ' ').' '.$units[$power];
     }
 
-    // Calcul du delta CPU (différence entre 2 mesures)
-    private function calculateDelta(array $oldStats, array $newStats): array
+    /**
+     * Compare des compteurs avec ceux de la lecture précédente, gardés dans le cache.
+     *
+     * @template T
+     *
+     * @param Counters                                      $counters
+     * @param callable(Counters, Counters, float): (T|null) $compute  reçoit l'ancienne lecture, la nouvelle et les secondes écoulées
+     *
+     * @return T|null null tant qu'il n'y a pas deux lectures à comparer
+     */
+    private function compareWithPrevious(string $name, array $counters, callable $compute): mixed
     {
-        $result = [];
+        $item = $this->cache->getItem('monitoring.'.$name);
+        $previous = $item->isHit() ? $item->get() : null;
+        $now = (float) $this->clock->now()->format('U.u');
+        $result = null;
 
-        foreach ($newStats as $cpuName => $newData) {
-            if (!isset($oldStats[$cpuName])) {
-                continue;
+        if ($this->isValidReading($previous)) {
+            $age = $now - $previous['at'];
+            if ($age >= 0 && $age < self::MIN_AGE) {
+                return $previous['result'];
             }
-
-            $oldData = $oldStats[$cpuName];
-            $deltaTotal = $newData['total'] - $oldData['total'];
-            $deltaIdle = $newData['idleAll'] - $oldData['idleAll'];
-
-            if ($deltaTotal <= 0) {
-                $percentage = 0;
-            } else {
-                $percentage = (($deltaTotal - $deltaIdle) / $deltaTotal) * 100;
+            // Une durée négative : l'heure du serveur a été changée.
+            if ($age > 0 && $age <= self::MAX_AGE) {
+                $result = $compute($previous['stats'], $counters, $age);
             }
-
-            $result[$cpuName] = [
-                'percentage' => round($percentage, 2),
-            ];
         }
+
+        $this->cache->save($item->set(['at' => $now, 'stats' => $counters, 'result' => $result])->expiresAfter(self::MAX_AGE));
 
         return $result;
     }
 
-    // Lecture brute des stats réseau depuis /proc/net/dev
-    private function readNetworkStats(): array
+    /**
+     * Le cache peut venir d'une ancienne version ou être abîmé : on vérifie avant de s'en servir.
+     *
+     * @phpstan-assert-if-true array{at: float, stats: Counters, result: mixed} $reading
+     */
+    private function isValidReading(mixed $reading): bool
     {
-        $netDevPath = rtrim($this->procPath, '/').'/net/dev';
-        $content = file_get_contents($netDevPath);
+        if (!\is_array($reading) || !\is_float($reading['at'] ?? null) || !\is_array($reading['stats'] ?? null)) {
+            return false;
+        }
 
+        foreach ($reading['stats'] as $counters) {
+            if (!\is_array($counters) || $counters !== array_filter($counters, is_int(...))) {
+                return false;
+            }
+        }
+
+        return \array_key_exists('result', $reading) && (null === $reading['result'] || \is_array($reading['result']));
+    }
+
+    /**
+     * @return Counters
+     */
+    private function readCpuCounters(): array
+    {
+        $counters = [];
+
+        foreach (explode("\n", $this->read('stat')) as $line) {
+            if (1 !== preg_match('/^(cpu\d*)((?:\s+\d+){4,})/', $line, $parts)) {
+                continue;
+            }
+
+            // user nice system idle iowait irq softirq steal. La suite (guest, guest_nice) est déjà dans user et nice.
+            $values = \array_slice(array_map('intval', preg_split('/\s+/', trim($parts[2])) ?: []), 0, 8);
+            $counters[$parts[1]] = ['total' => array_sum($values), 'free' => $values[3] + ($values[4] ?? 0)];
+        }
+
+        if (!isset($counters['cpu'])) {
+            throw new MeasureUnavailableException('Aucune ligne « cpu » dans stat.');
+        }
+
+        return $counters;
+    }
+
+    /**
+     * @return Counters
+     */
+    private function readNetworkCounters(): array
+    {
+        $counters = [];
+
+        foreach (explode("\n", $this->read($this->networkFile)) as $line) {
+            // Nom de l'interface, octets reçus, sept autres compteurs, octets envoyés.
+            if (1 === preg_match('/^\s*([^\s:]+):\s*(\d+)(?:\s+\d+){7}\s+(\d+)/', $line, $parts)) {
+                $counters[$parts[1]] = ['received' => (int) $parts[2], 'sent' => (int) $parts[3]];
+            }
+        }
+
+        if ([] === $counters) {
+            throw new MeasureUnavailableException(\sprintf('Aucune interface dans %s.', $this->networkFile));
+        }
+
+        return $counters;
+    }
+
+    /**
+     * @return int des octets
+     */
+    private function readMemoryLine(string $content, string $name): int
+    {
+        if (1 !== preg_match('/^'.$name.':\s+(\d+) kB$/m', $content, $parts)) {
+            throw new MeasureUnavailableException(\sprintf('Pas de ligne « %s » dans meminfo.', $name));
+        }
+
+        return 1024 * (int) $parts[1];
+    }
+
+    private function countCores(): int
+    {
+        $cores = preg_match_all('/^processor\s*:/m', $this->read('cpuinfo'));
+        if (!$cores) {
+            throw new MeasureUnavailableException('Aucun processeur dans cpuinfo.');
+        }
+
+        return $cores;
+    }
+
+    private function readUptime(): string
+    {
+        if (1 !== preg_match('/^(\d+)/', $this->read('uptime'), $parts)) {
+            throw new MeasureUnavailableException('Contenu inattendu dans uptime.');
+        }
+        $seconds = (int) $parts[1];
+
+        return \sprintf('%d j %d h %d min', intdiv($seconds, 86400), intdiv($seconds % 86400, 3600), intdiv($seconds % 3600, 60));
+    }
+
+    private function read(string $file): string
+    {
+        $path = rtrim($this->procPath, '/').'/'.$file;
+        $content = is_readable($path) ? @file_get_contents($path) : false;
         if (false === $content) {
-            throw new \RuntimeException("Impossible de lire {$netDevPath}");
+            throw new MeasureUnavailableException(\sprintf('Impossible de lire « %s ».', $path));
         }
 
-        $lines = explode("\n", $content);
-        $interfaces = [];
-
-        foreach ($lines as $index => $line) {
-            // Skip headers (2 premières lignes)
-            if ($index < 2 || '' === trim($line)) {
-                continue;
-            }
-
-            $parts = explode(':', $line);
-            if (count($parts) < 2) {
-                continue;
-            }
-
-            $interfaceName = trim($parts[0]);
-            $stats = preg_split('/\s+/', trim($parts[1]));
-
-            if (count($stats) < 9) {
-                continue;
-            }
-
-            $interfaces[$interfaceName] = [
-                'rx_bytes' => (int) $stats[0],
-                'tx_bytes' => (int) $stats[8],
-            ];
-        }
-
-        return $interfaces;
-    }
-
-    // Calcul du débit réseau (bytes/sec)
-    private function calculateNetworkDelta(array $oldStats, array $newStats, int $timeElapsed): array
-    {
-        $result = [];
-
-        foreach ($newStats as $interface => $newData) {
-            if (!isset($oldStats[$interface])) {
-                continue;
-            }
-
-            $oldData = $oldStats[$interface];
-
-            // Un compteur qui recule vient de repartir de zéro : pas de débit négatif.
-            $deltaRx = max(0, $newData['rx_bytes'] - $oldData['rx_bytes']);
-            $deltaTx = max(0, $newData['tx_bytes'] - $oldData['tx_bytes']);
-
-            $rxBytesPerSec = ($timeElapsed > 0) ? $deltaRx / $timeElapsed : 0;
-            $txBytesPerSec = ($timeElapsed > 0) ? $deltaTx / $timeElapsed : 0;
-
-            $result[$interface] = [
-                'rx_bytes_per_sec' => (int) $rxBytesPerSec,
-                'tx_bytes_per_sec' => (int) $txBytesPerSec,
-                'formatted' => [
-                    'rx' => $this->formatBytes((int) $rxBytesPerSec).'/s',
-                    'tx' => $this->formatBytes((int) $txBytesPerSec).'/s',
-                ],
-            ];
-        }
-
-        return $result;
-    }
-
-    // Compte les threads logiques (processeurs)
-    private function getCpuCores(): int
-    {
-        static $cores = null;
-
-        if (null === $cores) {
-            $content = file_get_contents($this->procPath.'/cpuinfo');
-            preg_match_all('/^processor\s*:/m', $content, $matches);
-            $cores = count($matches[0]);
-        }
-
-        return $cores ?: 1;
-    }
-
-    // Formatage de l'uptime
-    private function getUptime(): string
-    {
-        $content = trim(file_get_contents($this->procPath.'/uptime'));
-        $uptimeSeconds = (int) explode(' ', $content)[0];
-
-        $days = floor($uptimeSeconds / 86400);
-        $hours = floor(($uptimeSeconds % 86400) / 3600);
-        $minutes = floor(($uptimeSeconds % 3600) / 60);
-
-        return sprintf('%dd %dh %dm', $days, $hours, $minutes);
-    }
-
-    // Formatage bytes → KB/MB/GB
-    public function formatBytes(int $bytes): string
-    {
-        if ($bytes <= 0) {
-            return '0 B';
-        }
-
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $factor = floor(log($bytes, 1024));
-
-        return sprintf('%.2f %s', $bytes / pow(1024, $factor), $units[$factor]);
+        return $content;
     }
 }

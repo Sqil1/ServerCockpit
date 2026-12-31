@@ -73,7 +73,10 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
             $this->entityManager->flush();
         }
 
-        if ($targetPath = $this->getTargetPath($request->getSession(), $firewallName)) {
+        $targetPath = $this->getTargetPath($request->getSession(), $firewallName);
+
+        // Une page restée ouverte appelle l'API : après la connexion, on veut une page, pas du JSON.
+        if ($targetPath && !str_contains($targetPath, '/api/')) {
             return new RedirectResponse($targetPath);
         }
 

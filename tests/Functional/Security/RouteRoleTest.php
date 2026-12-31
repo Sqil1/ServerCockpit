@@ -22,6 +22,7 @@ final class RouteRoleTest extends FunctionalTestCase
      * 303 : l'administrateur passe, puis son envoi sans jeton CSRF est refusé par un message.
      */
     private const EXPECTED = [
+        'home' => [self::LOGIN, 302, 302],
         'app_login' => [200, 200, 200],
         'app_logout' => [self::LOGIN, self::LOGIN, self::LOGIN],
         'dashboard_index' => [self::LOGIN, 200, 200],

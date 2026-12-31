@@ -6,7 +6,7 @@
     <div class="login-container">
         <!-- Logo -->
         <div class="login-logo">
-            <img src="{{ asset('build/logo.svg') }}" alt="ServerCockpit" width="80">
+            <img src="{{ asset('build/logo.svg') }}" alt="ServerCockpit" width="80" height="80">
         </div>
 
         <!-- Titre -->
@@ -22,7 +22,7 @@
                         <strong>Erreur de connexion</strong>
                         <p>{{ error_message }}</p>
                     </div>
-                    <button type="button" class="close-alert" onclick="closeAlert()">
+                    <button type="button" class="close-alert" data-action="close-alert" aria-label="Fermer le message">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -53,7 +53,7 @@
             <div class="form-group">
                 <label for="username">
                     <i class="fas fa-envelope"></i>
-                    Adresse email
+                    Adresse e-mail
                 </label>
                 <input type="email"
                        value="{{ last_username }}"
@@ -81,7 +81,7 @@
                            placeholder="••••••••"
                            autocomplete="current-password"
                            required>
-                    <button type="button" class="toggle-password" onclick="togglePassword()">
+                    <button type="button" class="toggle-password" data-action="toggle-password" aria-label="Afficher le mot de passe">
                         <i class="fas fa-eye" id="password-toggle-icon"></i>
                     </button>
                 </div>
@@ -104,7 +104,7 @@
             </button>
 
             <!-- Indicateur de chargement -->
-            <div class="loading-indicator" id="loading" style="display: none;">
+            <div class="loading-indicator" id="loading" hidden>
                 <i class="fas fa-spinner fa-spin"></i>
                 Connexion en cours...
             </div>

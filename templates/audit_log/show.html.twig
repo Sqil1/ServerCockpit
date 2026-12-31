@@ -1,14 +1,22 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Détail du log{% endblock %}
+{% block title %}Détail d'une ligne du journal{% endblock %}
+
+{# Une valeur du journal, lisible : oui/non, liste, ou texte. #}
+{% macro value(value) %}
+    {%- if value is same as(true) %}oui{% elseif value is same as(false) %}non{% elseif value is null or value is same as('') %}-
+    {%- elseif value is iterable %}{{ value|json_encode(constant('JSON_UNESCAPED_UNICODE')) }}{% else %}{{ value }}{% endif -%}
+{% endmacro %}
+
+{% set names = {email: 'Adresse e-mail', username: 'Nom d\'utilisateur', firstName: 'Prénom', lastName: 'Nom', roles: 'Rôles', isActive: 'Actif', isLocked: 'Verrouillé', loginAttempts: 'Essais ratés', lastLogin: 'Dernière connexion'} %}
 
 {% block body %}
     <div class="dashboard">
         {% include 'header/header.html.twig' %}
         <div class="container-user mt-4">
             <div class="page-title">
-                <h1 class="text-center mb-4">Détail du log</h1>
-                <div class="subtitle">{{ log.action }} - {{ log.createdAt|date('d/m/Y H:i:s') }}</div>
+                <h1 class="text-center mb-4">Détail d'une ligne du journal</h1>
+                <div class="subtitle">{{ log.actionLabel }} - {{ log.createdAt|date('d/m/Y H:i:s') }}</div>
             </div>
 
             <div class="user-table user-detail">
@@ -20,11 +28,11 @@
                     </tr>
                     <tr>
                         <th>Action</th>
-                        <td><span class="action-badge action-{{ log.action|lower }}">{{ log.action }}</span></td>
+                        <td><span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span></td>
                     </tr>
                     <tr>
-                        <th>Entité</th>
-                        <td><span class="user-value">{{ log.entityType }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span></td>
+                        <th>Élément</th>
+                        <td><span class="user-value">{{ log.entityTypeLabel }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span></td>
                     </tr>
                     <tr>
                         <th>Utilisateur</th>
@@ -35,11 +43,11 @@
                         <td>{{ log.description|default('-') }}</td>
                     </tr>
                     <tr>
-                        <th>IP</th>
+                        <th>Adresse IP</th>
                         <td><span class="user-value">{{ log.ipAddress }}</span></td>
                     </tr>
                     <tr>
-                        <th>User Agent</th>
+                        <th>Navigateur</th>
                         <td>{{ log.userAgent|default('-') }}</td>
                     </tr>
                     {% if log.oldData or log.newData %}
@@ -56,30 +64,13 @@
                                         </tr>
                                         </thead>
                                         <tbody>
-                                        {% if log.newData %}
-                                            {% for key, value in log.newData %}
-                                                <tr>
-                                                    <td class="change-field">{{ key }}</td>
-                                                    <td class="change-old">
-                                                        {% set oldVal = log.oldData[key]|default('-') %}
-                                                        {{ oldVal is iterable ? oldVal|json_encode : oldVal }}
-                                                    </td>
-                                                    <td class="change-new">
-                                                        {{ value is iterable ? value|json_encode : value }}
-                                                    </td>
-                                                </tr>
-                                            {% endfor %}
-                                        {% elseif log.oldData %}
-                                            {% for key, value in log.oldData %}
-                                                <tr>
-                                                    <td class="change-field">{{ key }}</td>
-                                                    <td class="change-old">
-                                                        {{ value is iterable ? value|json_encode : value }}
-                                                    </td>
-                                                    <td class="change-new">-</td>
-                                                </tr>
-                                            {% endfor %}
-                                        {% endif %}
+                                        {% for key in (log.newData ?? log.oldData)|keys %}
+                                            <tr>
+                                                <td class="change-field">{{ names[key] ?? key }}</td>
+                                                <td class="change-old">{{ _self.value(log.oldData[key] ?? null) }}</td>
+                                                <td class="change-new">{{ _self.value(log.newData[key] ?? null) }}</td>
+                                            </tr>
+                                        {% endfor %}
                                         </tbody>
                                     </table>
                                 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\AuditAction;
 use App\Repository\AuditLogRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -62,6 +63,11 @@ class AuditLog
         return $this->action;
     }
 
+    public function getActionLabel(): string
+    {
+        return AuditAction::labelOf($this->action);
+    }
+
     public function setAction(string $action): static
     {
         $this->action = $action;
@@ -72,6 +78,20 @@ class AuditLog
     public function getEntityType(): ?string
     {
         return $this->entityType;
+    }
+
+    public function getEntityTypeLabel(): string
+    {
+        return self::labelOfEntityType($this->entityType);
+    }
+
+    public static function labelOfEntityType(?string $entityType): string
+    {
+        return match ($entityType) {
+            'User' => 'Compte',
+            'AuditLog' => 'Journal',
+            default => (string) $entityType,
+        };
     }
 
     public function setEntityType(?string $entityType): static
