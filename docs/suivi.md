@@ -4,11 +4,12 @@
 
 - Lots 0 à 5 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
 - Correction de l'état des conteneurs terminée, sur `feature/etat-conteneurs`, pas encore fusionnée.
+- Lot 6 terminé, sur `feature/symfony-7-4`, qui part de la correction. Pas encore fusionné.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Lot 6, sur `feature/symfony-7-4`, depuis `feature/etat-conteneurs`.
+Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et valider les décisions D28 à D31. Ensuite seulement, le plan du lot 7.
 
 ## Décisions
 
@@ -43,7 +44,10 @@ Lot 6, sur `feature/symfony-7-4`, depuis `feature/etat-conteneurs`.
 | D26 | Un champ imprévu dans le fichier des services fait tout refuser | Il pourrait s'agir d'un secret recopié par erreur | Validée | 5 |
 | D27 | Le retour de la migration refuse d'effacer des sites enregistrés | L'ancienne version fonctionne avec ces tables en place | Validée | 5 |
 | D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Prise | 6 |
-| D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Proposée | 6 |
+| D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Prise | 6 |
+| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Prise | 6 |
+| D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Prise | 6 |
+| D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
 
@@ -55,3 +59,4 @@ Lot 6, sur `feature/symfony-7-4`, depuis `feature/etat-conteneurs`.
 - 31 décembre 2026, lot 4 : essais de connexion comptés un par un, durée de réponse commune, argon2id, tableau des comptes et en-tête sur téléphone.
 - 31 décembre 2026, lot 5 : sites contrôlés par une commande, services lus dans un fichier écrit par le serveur, résumé sur le tableau de bord. Essayé avec un faux site local, sans site réel.
 - 31 décembre 2026, correction 0.6.1 : le script ne mélange plus les avertissements de Docker et ses réponses. Unité essayée avec un vrai systemd et un vrai Docker, dans une machine jetable.
+- 31 décembre 2026, lot 6 : Symfony 7.4, politique CSP et en-têtes de protection, Stimulus et Turbo retirés. Écrans comparés à ceux de la 6.4, en mode production.

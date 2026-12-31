@@ -5,7 +5,7 @@
 - Nom : ServerCockpit
 - But : surveiller un serveur Linux personnel depuis une page web (processeur, mémoire, disque, réseau, charge), avec comptes et journal d'audit.
 - Utilisateurs : le propriétaire du serveur et quelques comptes de confiance. Pas d'inscription publique, pas de clients.
-- Technique : Symfony 6.4, PHP 8.2 ou plus, Doctrine, MySQL ou MariaDB, Twig, Webpack Encore, Bootstrap 5, SCSS.
+- Technique : Symfony 7.4, PHP 8.2 ou plus, Doctrine, MySQL ou MariaDB, Twig, Webpack Encore, Bootstrap 5, SCSS.
 - Développement : WSL, avec PHP, Node et MariaDB dans des conteneurs Docker propres au projet. Le code lit `/proc` par `PROC_PATH`, jamais en dur.
 - Cible : un serveur Linux.
 - En ligne : pas encore de version étiquetée.

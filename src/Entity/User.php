@@ -338,9 +338,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         return \sprintf('%d|%d|%s', $this->isActive, $this->isLocked, implode(',', $roles));
     }
 
+    /**
+     * Encore demandée par l'interface en 7.4, retirée en 8.0. Aucun mot de passe en clair n'est gardé ici.
+     */
+    #[\Deprecated]
     public function eraseCredentials(): void
     {
-        // Clear sensitive data if needed
     }
 
     public function __toString(): string

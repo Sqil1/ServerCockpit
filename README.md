@@ -2,7 +2,7 @@
 
 Surveille un serveur Linux personnel depuis une page web : processeur, mémoire, disque, réseau et charge. Avec comptes et journal d'audit.
 
-Symfony 6.4, PHP 8.2 ou plus, MySQL ou MariaDB, Webpack Encore.
+Symfony 7.4, PHP 8.2 ou plus, MySQL ou MariaDB, Webpack Encore.
 
 ## Installer pour développer
 

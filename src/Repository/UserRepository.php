@@ -23,7 +23,7 @@ class UserRepository extends ServiceEntityRepository
     public function findBySearchQuery(?string $search = null, ?string $role = null, ?bool $isActive = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('u')
-            ->orderBy('u.datCre', 'DESC');
+            ->orderBy('u.datCre', \SortDirection::Descending);
 
         if ($search) {
             $qb->andWhere('u.email LIKE :search OR u.username LIKE :search OR u.firstName LIKE :search OR u.lastName LIKE :search')
