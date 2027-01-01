@@ -27,12 +27,15 @@ demander_cle() {
     install -d -m 755 "$REGLAGES"
     dossier "$CLE_OVH" 700 root:root
     for nom in OVH_APPLICATION_KEY OVH_APPLICATION_SECRET OVH_CONSUMER_KEY; do
-        IFS= read -rsp "$nom (rien ne s'affiche) : " valeur
-        echo
-        [[ $valeur =~ ^[A-Za-z0-9]{16,64}$ ]] || erreur "$nom n'a pas la bonne forme. Rien n'a été remplacé pour cette valeur."
+        while :; do
+            IFS= read -rsp "  $nom (rien ne s'affiche) : " valeur || erreur 'la saisie a été coupée. Relancez la même commande.'
+            echo
+            if [[ $valeur =~ ^[A-Za-z0-9]{16,64}$ ]]; then break; fi
+            dire '  Ce n'"'"'est pas la bonne forme : 16 à 64 lettres et chiffres.'
+        done
         (umask 077 && printf '%s' "$valeur" >"$CLE_OVH/$nom.nouveau" && mv "$CLE_OVH/$nom.nouveau" "$CLE_OVH/$nom")
     done
-    dire 'Clé OVH rangée. Elle n'"'"'est lisible que par root.'
+    dire '  Clé OVH rangée. Elle n'"'"'est lisible que par root.'
 }
 
 # Dit quels outils sont déjà là. Aucun n'est appelé ni modifié.
