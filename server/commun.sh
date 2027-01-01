@@ -271,7 +271,7 @@ sauvegarder_avant() {
 DISTANT=copies:
 RCLONE_FICHIER=$REGLAGES/rclone.conf
 rcl() {
-    HOME=$TRAVAIL rclone --config "$RCLONE_FICHIER" --retries 2 --low-level-retries 3 --contimeout 15s --timeout 60s \
+    HOME=$TRAVAIL rclone --config "$RCLONE_FICHIER" --retries 2 --low-level-retries 2 --contimeout 10s --timeout 30s \
         --log-level ERROR --stats 0 "$@" 2>>"$TRAVAIL/rclone"
 }
 

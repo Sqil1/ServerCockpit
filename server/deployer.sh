@@ -127,7 +127,9 @@ proposer_administrateur() {
     if [ "$(compter_comptes)" != 0 ]; then deja 'compte administrateur'; return 0; fi
     poser_question 'Créer votre compte administrateur maintenant ? Entrée pour oui, ou non'
     if [[ $REPONSE =~ ^n ]]; then return 0; fi
-    bash "$ICI/installer.sh" --administrateur || dire '  Le compte n'"'"'a pas été créé.'
+    bash "$ICI/installer.sh" --administrateur || true
+    # Ctrl+C pendant les questions ne donne pas toujours un code d'erreur : seule la base fait foi.
+    [ "$(compter_comptes)" != 0 ] || erreur "le compte n'a pas été créé. ServerCockpit est installé. Pour continuer : $RELANCE"
 }
 
 proposer_appareil() {
@@ -147,8 +149,10 @@ proposer_appareil() {
         [[ ${REPONSE:-telephone} =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] && break
         dire '  En minuscules, chiffres et tirets seulement.'
     done
-    bash "$ICI/installer-vpn.sh" ajouter-appareil "${REPONSE:-telephone}" "$nom" || dire '  L'"'"'appareil n'"'"'a pas été ajouté.'
+    bash "$ICI/installer-vpn.sh" ajouter-appareil "${REPONSE:-telephone}" "$nom" || erreur "l'appareil n'a pas été ajouté. ServerCockpit est installé. Pour continuer : $RELANCE"
 }
+
+version_en_service() { if [ -L "$CODE/current" ]; then basename "$(readlink "$CODE/current")"; fi; }
 
 guider() {
     local d
@@ -159,7 +163,7 @@ guider() {
     install -d -m 700 "$ETAT"
     touch "$GUIDE"
     [ -f "$CONF" ] || { sed -E 's/^(DOMAINE|COURRIEL|ADRESSE_PUBLIQUE)=.*/\1=/' "$ICI/installation.example.conf" >"$CONF.nouveau" && mv "$CONF.nouveau" "$CONF"; }
-    if [ ! -L "$CODE/current" ] || [ -f "$ETAT/en-cours" ]; then
+    if [ "$(version_en_service)" != "$(cat "$ICI/../VERSION")" ] || [ -f "$ETAT/en-cours" ]; then
         titre 'Questions'
         poser_questions
         while :; do
@@ -196,9 +200,11 @@ guider() {
 
 mettre_a_jour() {
     local actuelle nouvelle nouvelles
-    actuelle=$(basename "$(readlink "$CODE/current")")
+    actuelle=$(version_en_service)
     nouvelle=$(cat "$ICI/../VERSION")
     lire_postgres
+    lire_domaine
+    lire_vpn
     titre 'Mise à jour de ServerCockpit'
     controler
     pg -d "$APP" -c 'SELECT version FROM doctrine_migration_versions' | sed 's/.*\\//' | sort >"$TRAVAIL/faites"

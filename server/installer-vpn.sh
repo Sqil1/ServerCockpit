@@ -94,7 +94,8 @@ ecrire_reglages() {
         echo "PostUp = nft -f $RELAIS"
         echo "PostDown = nft delete table inet $INTERFACE"
         if [ -f "$APPAREILS" ]; then
-            grep -v '^#' "$APPAREILS" | while read -r nom cle adresse; do
+            # sed, et non grep : sans aucun appareil, grep dirait « échec » et arrêterait tout.
+            sed '/^#/d' "$APPAREILS" | while read -r nom cle adresse; do
                 printf '\n# %s\n[Peer]\nPublicKey = %s\nAllowedIPs = %s/32\n' "$nom" "$cle" "$adresse"
             done
         fi

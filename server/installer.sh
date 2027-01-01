@@ -461,8 +461,9 @@ installer() {
     systemctl start servercockpit-status.service
     brancher_nginx
     verifier_sante || erreur 'ServerCockpit ne répond pas correctement.'
-    if [ -f "$ETAT/en-cours" ]; then mv -f "$ETAT/en-cours" "$ETAT/precedente"; fi
+    # Dans cet ordre : une coupure entre les deux garde la nouvelle version, et la relance finit le travail.
     EN_BASCULE=0
+    if [ -f "$ETAT/en-cours" ]; then mv -f "$ETAT/en-cours" "$ETAT/precedente"; fi
     for u in "${MINUTEURS[@]}"; do systemctl enable -q --now "$u.timer"; done
     dire '  fait : tâches régulières en marche'
     ranger_versions

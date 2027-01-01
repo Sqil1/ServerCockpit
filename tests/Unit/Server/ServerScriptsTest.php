@@ -151,4 +151,30 @@ final class ServerScriptsTest extends TestCase
             self::assertStringContainsString($reason, $process->getErrorOutput());
         }
     }
+
+    /** Retirer le dernier appareil le coupe vraiment, et n'empêche pas la mise à jour suivante. */
+    public function testTheVpnCanBeWrittenWithoutAnyDevice(): void
+    {
+        $script = <<<'BASH'
+            set -Eeuo pipefail; shopt -s lastpipe
+            MARQUE=essai; VPN_ADRESSE=192.0.2.1; VPN_PORT=1; CLE=cle; RELAIS=relais; INTERFACE=essai0; CONF=conf
+            APPAREILS=$(mktemp); echo '# Aucun appareil.' >"$APPAREILS"
+            poser() { cat; }
+            eval "$(sed -n '/^ecrire_reglages() {/,/^}/p' "$1")"
+            ecrire_reglages; rm -f "$APPAREILS"; echo FIN
+            BASH;
+        $process = new Process(['bash', '-c', $script, 'essai', self::DIR.'installer-vpn.sh']);
+
+        self::assertSame(0, $process->run(), $process->getErrorOutput());
+        self::assertStringContainsString('FIN', $process->getOutput());
+    }
+
+    /** Une coupure après le contrôle de santé ne doit jamais remettre l'ancien programme avec la nouvelle base. */
+    public function testTheUpdateIsFinishedBeforeItsNoteIsPutAway(): void
+    {
+        $script = (string) file_get_contents(self::DIR.'installer.sh');
+        $health = strpos($script, "verifier_sante || erreur 'ServerCockpit ne répond pas");
+        self::assertIsInt($health);
+        self::assertLessThan(strpos($script, 'mv -f "$ETAT/en-cours" "$ETAT/precedente"', $health), strpos($script, 'EN_BASCULE=0', $health));
+    }
 }
