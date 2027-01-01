@@ -1,15 +1,19 @@
-{# Une barre. Sa largeur est posée par dashboard.js : aucun style n'est écrit dans la page. #}
-{% macro bar(name, value, label, tone, size) %}
-    <div class="progress progress-{{ size }}" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ min(100, value) }}">
-        <div class="progress-bar {{ value > 90 ? 'bg-danger' : (value > 70 ? 'bg-warning' : tone) }}" data-bar="{{ name }}" data-tone="{{ tone }}" data-value="{{ value }}"></div>
-    </div>
-{% endmacro %}
-
 {% macro percent(value) %}{{ (value == value|round ? value|number_format(0) : value|number_format(1, ',', ' ')) }} %{% endmacro %}
 
-{# Titre, message d'attente ou d'erreur. Les valeurs suivent dans le bloc appelant. #}
+{# <progress> montre sa valeur sans style écrit dans la page, donc aussi sans JavaScript. #}
+{% macro level(name, value, label) %}
+    <progress class="level{{ value > 90 ? ' is-high' }}" data-level="{{ name }}" max="100" value="{{ min(100, value) }}" aria-label="{{ label }}"></progress>
+{% endmacro %}
+
+{# Message d'attente ou d'erreur. Les valeurs suivent dans le bloc appelant. #}
 {% macro message(status) %}
-    <p class="widget-message" role="status"{{ status == 'ok' ? ' hidden' }}>
+    <p class="block-message" data-message{{ status == 'ok' ? ' hidden' }}>
         {{- status == 'waiting' ? 'Première mesure en cours...' : (status == 'unavailable' ? 'Mesure indisponible') -}}
     </p>
+{% endmacro %}
+
+{# « 41 j 3 h 12 min » devient « 41 jours ». #}
+{% macro uptime(text) %}
+    {%- set days = text|split(' j ')|first -%}
+    {{- days == '0' ? text|split(' j ')|last : days ~ (days == '1' ? ' jour' : ' jours') -}}
 {% endmacro %}

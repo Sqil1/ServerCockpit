@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Site;
+use App\Enum\CheckFailure;
 use App\Enum\ServiceState;
 use App\Enum\SiteState;
+use App\Repository\SiteCheckRepository;
 use App\Repository\SiteRepository;
+use App\ServerService\ServiceReport;
+use App\ServerService\ServiceStatus;
 use App\ServerService\ServiceStatusReader;
+use App\Site\SiteDays;
 use App\Twig\DurationExtension;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -16,22 +21,30 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * Résume les sites et les services pour le tableau de bord : d'abord ce qui ne va pas, du plus grave au moins grave.
  *
- * @phpstan-type Problem array{name: string, kind: string, state: string, tone: string, icon: string, detail: string, url: string}
+ * @phpstan-import-type Card from SiteCardBuilder
+ *
+ * @phpstan-type Problem array{title: string, name: string, kind: string, state: string, tone: string, detail: string, url: string}
+ * @phpstan-type Drawer array{name: string, kind: string, state: string, tone: string, url: string}
  */
 final class OverviewBuilder
 {
-    private const SEVERITY = ['danger' => 0, 'warning' => 1, 'neutral' => 2];
+    /** Au-delà, les noms ne seraient plus lisibles sur la machine. */
+    public const MAX_DRAWERS = 12;
+    private const SEVERITY = ['danger' => 0, 'warning' => 1, 'unknown' => 1, 'neutral' => 2, 'ok' => 3];
 
     public function __construct(
         private readonly SiteRepository $siteRepository,
         private readonly ServiceStatusReader $serviceReader,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly ClockInterface $clock,
+        private readonly SiteDays $siteDays,
+        private readonly SiteCheckRepository $checkRepository,
+        private readonly SiteCardBuilder $cardBuilder,
     ) {
     }
 
     /**
-     * @return array{problems: list<Problem>, sites: string, services: string}
+     * @return array{problems: list<Problem>, sites: string, services: string, cards: list<Card>, drawers: list<Drawer>, otherDrawers: int, servicesProblem: string|null}
      */
     public function build(): array
     {
@@ -39,10 +52,15 @@ final class OverviewBuilder
         $sites = $this->siteRepository->findByArchived(false);
         $report = $this->serviceReader->read();
 
-        $problems = $certificates = [];
+        $days = $this->siteDays->of($sites, $now);
+        $offlineSince = [] === array_filter($sites, static fn (Site $site): bool => SiteState::Offline === $site->stateAt($now)) ? [] : $this->checkRepository->offlineSince();
+
+        $problems = $certificates = $cards = [];
         $online = $paused = 0;
         foreach ($sites as $site) {
             $state = $site->stateAt($now);
+            $since = $offlineSince[$site->getId()] ?? null;
+            $cards[] = $this->cardBuilder->build($site, $now, $days[$site->getId()], $since, $this->siteUrl($site));
             $online += \in_array($state, [SiteState::Online, SiteState::Slow], true) ? 1 : 0;
             if (SiteState::Paused === $state) {
                 ++$paused;
@@ -50,25 +68,56 @@ final class OverviewBuilder
             }
             if (SiteState::Online !== $state || $site->hasUnconfirmedFailure()) {
                 $unconfirmed = $site->hasUnconfirmedFailure() && SiteState::Stale !== $state;
-                $problems[] = $this->problem($site->getName(), 'Site', $unconfirmed ? 'Un échec, à confirmer' : $state->label(), $unconfirmed ? 'warning' : $state->tone(), $state->icon(), $this->siteDetail($site, $state, $now), $this->siteUrl($site));
+                $problems[] = [
+                    'title' => $unconfirmed ? $site->getName().' : un échec, à confirmer' : $state->titleFor($site->getName()),
+                    'name' => $site->getName(),
+                    'kind' => 'Site',
+                    'state' => $unconfirmed ? 'Un échec, à confirmer' : $state->label(),
+                    'tone' => $unconfirmed ? 'warning' : $state->tone(),
+                    'detail' => $this->siteDetail($site, $state, $now, $since),
+                    'url' => $this->siteUrl($site),
+                ];
             }
             if ($site->hasCertificateAlertAt($now)) {
-                $certificates[] = $this->problem($site->getName(), 'Site', 'Certificat', 'warning', 'fa-triangle-exclamation', self::certificateText((int) $site->getCertificateExpiresAt() - $now), $this->siteUrl($site));
+                $certificates[] = [
+                    'title' => 'Certificat de '.$site->getName(),
+                    'name' => $site->getName(),
+                    'kind' => 'Site',
+                    'state' => 'Certificat',
+                    'tone' => 'warning',
+                    'detail' => ucfirst(str_replace('Le certificat ', '', self::certificateText((int) $site->getCertificateExpiresAt() - $now))),
+                    'url' => $this->siteUrl($site),
+                ];
             }
         }
 
         $running = 0;
         $servicesUrl = $this->urlGenerator->generate('app_service_index');
         if (null !== $report->problem) {
-            $unknown = ServiceState::Unknown;
-            $problems[] = $this->problem('Services et conteneurs', 'Services', $unknown->label(), $unknown->tone(), $unknown->icon(), $report->problem, $servicesUrl);
+            $problems[] = [
+                'title' => 'État des services inconnu',
+                'name' => 'Services et conteneurs',
+                'kind' => 'Services',
+                'state' => ServiceState::Unknown->label(),
+                'tone' => ServiceState::Unknown->tone(),
+                'detail' => $report->problem,
+                'url' => $servicesUrl,
+            ];
         } else {
             foreach ($report->services as $service) {
                 if (ServiceState::Running === $service->state) {
                     ++$running;
                     continue;
                 }
-                $problems[] = $this->problem($service->name, $service->kindLabel(), $service->state->label(), $service->state->tone(), $service->state->icon(), '', $servicesUrl);
+                $problems[] = [
+                    'title' => $service->state->titleFor($service->name),
+                    'name' => $service->name,
+                    'kind' => $service->kindLabel(),
+                    'state' => $service->state->label(),
+                    'tone' => $service->state->tone(),
+                    'detail' => $this->serviceDetail($service),
+                    'url' => $servicesUrl,
+                ];
             }
         }
 
@@ -84,6 +133,10 @@ final class OverviewBuilder
                 [] === $report->services => 'Aucun service ni conteneur suivi.',
                 default => \sprintf('Services et conteneurs : %d en marche sur %d.', $running, \count($report->services)),
             },
+            'cards' => $cards,
+            'drawers' => $this->drawers($report, $servicesUrl),
+            'otherDrawers' => max(0, \count($report->services) - self::MAX_DRAWERS),
+            'servicesProblem' => $report->problem,
         ];
     }
 
@@ -107,11 +160,44 @@ final class OverviewBuilder
             : \sprintf('%d %s en ligne sur %d%s.', $online, $online > 1 ? 'sites' : 'site', $watched, $pausedText);
     }
 
-    private function siteDetail(Site $site, SiteState $state, int $now): string
+    /**
+     * L'ordre du serveur, pour que chaque tiroir garde sa place. S'il y en a trop, ceux qui vont mal passent devant.
+     *
+     * @return list<Drawer>
+     */
+    private function drawers(ServiceReport $report, string $url): array
+    {
+        $services = $report->services;
+        if (\count($services) > self::MAX_DRAWERS) {
+            usort($services, static fn (ServiceStatus $a, ServiceStatus $b): int => self::SEVERITY[$a->state->tone()] <=> self::SEVERITY[$b->state->tone()]);
+        }
+
+        return array_map(static fn (ServiceStatus $service): array => [
+            'name' => $service->name,
+            'kind' => $service->kindLabel(),
+            'state' => $service->state->shortLabel(),
+            'tone' => $service->state->tone(),
+            'url' => $url.'#'.$service->anchor(),
+        ], \array_slice($services, 0, self::MAX_DRAWERS));
+    }
+
+    private function serviceDetail(ServiceStatus $service): string
     {
         return match (true) {
+            null === $service->restarts || 0 === $service->restarts => $service->kindLabel().'.',
+            1 === $service->restarts => $service->kindLabel().', 1 redémarrage automatique.',
+            default => \sprintf('%s, %d redémarrages automatiques.', $service->kindLabel(), $service->restarts),
+        };
+    }
+
+    private function siteDetail(Site $site, SiteState $state, int $now, ?int $offlineSince): string
+    {
+        $since = SiteCardBuilder::sinceText($now, $offlineSince);
+
+        return match (true) {
             SiteState::Stale === $state => 'Dernier contrôle il y a '.DurationExtension::format($now - (int) $site->getLastCheckedAt()).'.',
-            null !== $site->getLastFailure() => $site->getLastFailure()->label().'.',
+            CheckFailure::WrongStatus === $site->getLastFailure() => 'Code '.$site->getLastStatusCode().('' === $since ? '' : ','.$since).'.',
+            null !== $site->getLastFailure() => $site->getLastFailure()->label().('' === $since ? '' : ','.$since).'.',
             SiteState::Slow === $state => \sprintf('Réponse en %s s.', number_format((int) $site->getLastDurationMs() / 1000, 1, ',', ' ')),
             default => 'En attente du premier contrôle.',
         };
@@ -120,13 +206,5 @@ final class OverviewBuilder
     private function siteUrl(Site $site): string
     {
         return $this->urlGenerator->generate('app_site_show', ['id' => $site->getId()]);
-    }
-
-    /**
-     * @return Problem
-     */
-    private function problem(string $name, string $kind, string $state, string $tone, string $icon, string $detail, string $url): array
-    {
-        return ['name' => $name, 'kind' => $kind, 'state' => $state, 'tone' => $tone, 'icon' => $icon, 'detail' => $detail, 'url' => $url];
     }
 }

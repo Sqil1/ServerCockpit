@@ -1,79 +1,65 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}Journal{% endblock %}
+{% block heading %}Journal d'audit{% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {% include 'header/header.html.twig' %}
-        <div class="container-user mt-4">
-            <div class="page-title">
-                <h1 class="text-center mb-4">Journal d'audit</h1>
-            </div>
-            {% include 'components/_form.html.twig' with {
-                form: form,
-                style: 'filters',
-                reset_path: 'app_audit_log_index'
-            } %}
-            <div class="user-table">
-                <table class="table">
-                    <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Action</th>
-                        <th>Élément</th>
-                        <th>Utilisateur</th>
-                        <th>Description</th>
-                        <th>Adresse IP</th>
-                        <th>Détail</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {% for log in logs %}
-                        <tr>
-                            <td data-label="Date">
-                                <span class="user-value">{{ log.createdAt|date('d/m/Y H:i') }}</span>
-                            </td>
-                            <td data-label="Action">
-                                <span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span>
-                            </td>
-                            <td data-label="Élément">
-                                <span class="user-value">{{ log.entityTypeLabel }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span>
-                            </td>
-                            <td data-label="Utilisateur">
-                                <span class="user-value">{{ log.user ? log.user.email : '-' }}</span>
-                            </td>
-                            <td data-label="Description">{{ log.description|default('-')|length > 80 ? log.description|slice(0, 80) ~ '...' : log.description|default('-') }}</td>
-                            <td data-label="Adresse IP">
-                                <span class="user-value">{{ log.ipAddress }}</span>
-                            </td>
-                            <td data-label="Détail">
-                                {% if log.oldData or log.newData %}
-                                    <a href="{{ path('app_audit_log_index_show', {id: log.id}) }}" class="btn btn-sm btn-outline-info" aria-label="Voir le détail de la ligne {{ log.id }}">
-                                        <i class="fas fa-eye" aria-hidden="true"></i>
-                                    </a>
-                                {% else %}
-                                    -
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="7">Aucune ligne ne correspond à ces filtres.</td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+{% block content %}
+    {% include 'components/_form.html.twig' with {
+        form: form,
+        style: 'filters',
+        reset_path: 'app_audit_log_index'
+    } %}
+    <div class="user-table">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Action</th>
+                <th>Élément</th>
+                <th>Utilisateur</th>
+                <th>Description</th>
+                <th>Adresse IP</th>
+                <th>Détail</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for log in logs %}
+                <tr>
+                    <td data-label="Date">
+                        <span class="user-value">{{ log.createdAt|date('d/m/Y H:i') }}</span>
+                    </td>
+                    <td data-label="Action">
+                        <span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span>
+                    </td>
+                    <td data-label="Élément">
+                        <span class="user-value">{{ log.entityTypeLabel }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span>
+                    </td>
+                    <td data-label="Utilisateur">
+                        <span class="user-value">{{ log.user ? log.user.email : '-' }}</span>
+                    </td>
+                    <td data-label="Description">{{ log.descriptionLabel|default('-')|length > 80 ? log.descriptionLabel|slice(0, 80) ~ '...' : log.descriptionLabel|default('-') }}</td>
+                    <td data-label="Adresse IP">
+                        <span class="user-value">{{ log.ipAddress }}</span>
+                    </td>
+                    <td data-label="Détail">
+                        {% if log.oldData or log.newData %}
+                            <a href="{{ path('app_audit_log_index_show', {id: log.id}) }}" aria-label="Voir le détail de la ligne {{ log.id }}">Voir</a>
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="7">Aucune ligne ne correspond à ces filtres.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
-            <div class="pagination-wrapper">
-                <div class="pagination-info">
-                    <i class="fas fa-clipboard-list"></i>
-                    <span>{{ logs.getTotalItemCount }} ligne(s)</span>
-                </div>
-                <div class="pagination-nav">
-                    {{ knp_pagination_render(logs) }}
-                </div>
-            </div>
-        </div>
+    <div class="pagination-wrapper">
+        <p>{{ logs.getTotalItemCount }} ligne(s)</p>
+        {{ knp_pagination_render(logs) }}
     </div>
 {% endblock %}

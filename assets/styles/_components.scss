@@ -1,128 +1,245 @@
 // Boutons
-@use 'sass:color';
 .btn {
-  display: inline-block;
-  padding: 10px 20px;
-  background: $primary-color;
-  color: $white;
-  text-decoration: none;
-  border: none;
-  border-radius: $border-radius;
-  cursor: pointer;
-  transition: $transition-base;
-
-  &:hover {
-    background: darken($primary-color, 10%);
-    transform: translateY(-2px);
-  }
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, $primary-color, $secondary-color);
-  border: none;
-  width: 100%;
-  padding: 15px;
-  color: $white;
-  border-radius: $border-radius-lg;
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: $transition-base;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 10px 22px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  background: var(--panel-light);
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba($primary-color, 0.3);
-  }
-
-  &:active {
-    transform: translateY(0);
+    background: var(--track);
   }
 
   &:disabled {
     opacity: 0.7;
-    cursor: not-allowed;
-    transform: none !important;
+    cursor: wait;
   }
 }
 
-// Alertes
-.alert {
-  padding: 15px;
-  margin: 15px 0;
-  border-radius: $border-radius;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.btn-primary {
+  color: var(--text-on-light);
+  background: var(--text);
+  border-color: var(--text);
 
-  &.alert-danger {
-    background: color.adjust($error-color, $lightness: 40%);
-    color: color.adjust($error-color, $lightness: -10%);
-    border: 1px solid color.adjust($error-color, $lightness: 20%);
+  &:hover {
+    background: var(--white);
   }
+}
+
+.btn-quiet,
+.select-quiet {
+  min-height: var(--touch);
+  padding: 4px 10px;
+  color: var(--text-soft);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--line);
+  }
+}
+
+.btn-quiet {
+  text-decoration: underline;
+}
+
+.select-quiet option {
+  color: var(--text);
+  background: var(--panel);
+}
+
+// Messages
+.alert {
+  margin: 0 0 var(--space-4);
+  padding: 14px 18px;
+  color: var(--text);
+  background: var(--panel-light);
+  border-left: 5px solid var(--unknown);
+  border-radius: var(--radius);
 
   &.alert-success {
-    background: lighten($success-color, 40%);
-    color: darken($success-color, 10%);
-    border: 1px solid lighten($success-color, 20%);
+    border-color: var(--ok);
+  }
+
+  &.alert-danger {
+    border-color: var(--danger);
   }
 }
 
-// Formulaires
-.form-group {
-  margin-bottom: $form-spacing;
-
-  label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 500;
-    color: $text-color;
-    font-size: 0.9rem;
-  }
-}
-
+// Champs
 .form-control {
+  display: block;
   width: 100%;
-  padding: 15px;
-  border: 2px solid $border-color;
-  border-radius: $border-radius-lg;
-  font-size: 1rem;
-  background: $input-bg;
-  transition: $transition-base;
-
-  &:focus {
-    outline: none;
-    border-color: $primary-color;
-    background: $white;
-    box-shadow: 0 0 0 3px rgba($primary-color, 0.1);
-  }
+  min-height: 48px;
+  padding: 10px 14px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line-field);
+  border-radius: var(--radius);
 
   &::placeholder {
-    color: $placeholder-color;
+    color: var(--unknown);
+    opacity: 1;
+  }
+
+  option {
+    background: var(--panel);
+  }
+
+  &.is-invalid {
+    border: 2px solid var(--danger);
   }
 }
 
-// Case à cocher
-.remember-me {
+// Un groupe de cases à cocher n'est pas un champ de saisie.
+div.form-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  margin: $form-spacing 0;
-
-  input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    margin-right: 10px;
-    accent-color: $primary-color;
-    cursor: pointer;
-  }
+  gap: 6px 10px;
+  padding: 0;
+  background: none;
+  border: 0;
 
   label {
-    color: $light-gray;
-    font-size: 0.9rem;
-    cursor: pointer;
-    margin: 0;
+    margin: 0 18px 0 0;
+  }
+}
+
+input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--measure-line);
+}
+
+.help-text,
+.invalid-feedback {
+  margin-top: 6px;
+  color: var(--text-soft);
+}
+
+.invalid-feedback {
+  color: var(--danger-text);
+  font-weight: 500;
+}
+
+// États : un signe et un texte, en plus de la couleur
+.state-badge,
+.status-badge,
+.role-badge,
+.action-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text);
+}
+
+.state-badge i {
+  font-size: 1.1em;
+}
+
+.state-ok,
+.status-badge.active {
+  color: var(--ok-text);
+}
+
+.state-warning {
+  color: var(--warning-text);
+}
+
+.state-danger,
+.status-badge.inactive {
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.state-unknown,
+.state-neutral {
+  color: var(--unknown-text);
+}
+
+.role-badge {
+  margin-right: 6px;
+}
+
+// Voyant d'un service
+.led,
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+
+.tone-ok .led {
+  background: var(--ok);
+  box-shadow: 0 0 12px 2px var(--ok);
+}
+
+.tone-warning {
+  .led,
+  .dot {
+    background: var(--warning);
+  }
+}
+
+.tone-danger .dot {
+  background: var(--danger);
+}
+
+// Inconnu : un anneau vide, jamais une lumière.
+.tone-unknown,
+.tone-neutral {
+  .led,
+  .dot {
+    background: none;
+    border: 3px solid var(--unknown);
+  }
+}
+
+// Barre d'une mesure
+.level {
+  display: block;
+  width: 100%;
+  height: 9px;
+  appearance: none;
+  background: var(--track);
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+
+  &::-webkit-progress-bar {
+    background: var(--track);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--text);
+    border-radius: 5px;
+  }
+
+  &::-moz-progress-bar {
+    background: var(--text);
+    border-radius: 5px;
+  }
+
+  &.is-high::-webkit-progress-value {
+    background: var(--danger);
+  }
+
+  &.is-high::-moz-progress-bar {
+    background: var(--danger);
   }
 }

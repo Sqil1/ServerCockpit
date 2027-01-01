@@ -1,21 +1,14 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}{{ site ? 'Modifier le site' : 'Ajouter un site' }}{% endblock %}
+{% block heading %}{{ site ? 'Modifier le site' : 'Ajouter un site' }}{% endblock %}
+{% block subtitle %}{{ site ? 'Changer l\'adresse remet la disponibilité à zéro' : 'Il sera contrôlé toutes les cinq minutes' }}{% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {{ include('header/header.html.twig') }}
-        <main class="container-user mt-4">
-            <div class="page-title">
-                <h1 class="text-center mb-4">{{ site ? 'Modifier le site' : 'Ajouter un site' }}</h1>
-                <div class="subtitle">{{ site ? 'Changer l\'adresse remet la disponibilité à zéro' : 'Il sera contrôlé toutes les cinq minutes' }}</div>
-            </div>
-            <div class="user-form">
-                {{ include('user/_form.html.twig', {button_label: site ? 'Enregistrer le site' : 'Ajouter le site'}) }}
-            </div>
-            <div class="action-buttons">
-                <a href="{{ site ? path('app_site_show', {id: site.id}) : path('app_site_index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Annuler</a>
-            </div>
-        </main>
+{% block content %}
+    <div class="user-form">
+        {{ include('user/_form.html.twig', {button_label: site ? 'Enregistrer le site' : 'Ajouter le site'}) }}
+    </div>
+    <div class="action-buttons">
+        <a href="{{ site ? path('app_site_show', {id: site.id}) : path('app_site_index') }}" class="btn">Annuler</a>
     </div>
 {% endblock %}

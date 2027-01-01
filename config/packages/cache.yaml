@@ -19,3 +19,14 @@ framework:
         # Namespaced pools use the above "app" backend by default
         #pools:
             #my.dedicated.cache: null
+        pools:
+            # Les 30 jours de chaque site, refaits après chaque nouveau contrôle.
+            cache.site_days: ~
+
+when@test:
+    framework:
+        cache:
+            pools:
+                # Les numéros de site et l'heure fixe reviennent d'un lancement à l'autre.
+                cache.site_days:
+                    adapter: cache.adapter.array

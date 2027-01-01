@@ -24,4 +24,12 @@ final class ServiceStatus
     {
         return 'systemd' === $this->kind ? 'Service' : 'Conteneur';
     }
+
+    /**
+     * Le repère de sa ligne dans la page « Services ».
+     */
+    public function anchor(): string
+    {
+        return $this->kind.'-'.$this->name;
+    }
 }

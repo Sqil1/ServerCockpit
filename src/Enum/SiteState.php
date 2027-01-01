@@ -35,6 +35,21 @@ enum SiteState: string
         };
     }
 
+    /**
+     * L'état dans une phrase : « Boutique hors ligne ».
+     */
+    public function titleFor(string $name): string
+    {
+        return match ($this) {
+            self::Online => $name.' en ligne',
+            self::Slow => $name.' répond lentement',
+            self::Offline => $name.' hors ligne',
+            self::NeverChecked => $name.' jamais contrôlé',
+            self::Stale => $name.' : contrôle trop ancien',
+            self::Paused => $name.' en pause',
+        };
+    }
+
     public function icon(): string
     {
         return match ($this) {

@@ -1,0 +1,29 @@
+{# Toutes les pages d'une personne connectée : en-tête, contenu, menu en bas. #}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <header class="page-head">
+        {% block head_left %}<a href="{{ path('dashboard_index') }}" class="brand"><img src="{{ asset('build/logo.svg') }}" alt="" width="28" height="28"><span>ServerCockpit</span></a>{% endblock %}
+        {% block head_center %}{% endblock %}
+        <p class="account">
+            <span class="account-name" title="{{ app.user.userIdentifier }}">{{ app.user.userIdentifier }}</span>
+            <a href="{{ path('app_logout') }}">Se déconnecter</a>
+        </p>
+    </header>
+
+    {% block main %}
+        <main class="page">
+            <div class="page-title">
+                <h1>{% block heading %}{% endblock %}</h1>
+                {% if block('subtitle') is defined %}<p class="subtitle">{{ block('subtitle') }}</p>{% endif %}
+            </div>
+            {{ include('components/_flashes.html.twig') }}
+            {% block content %}{% endblock %}
+        </main>
+    {% endblock %}
+
+    <div class="bottom-bar">
+        {{ include('components/_menu.html.twig') }}
+        {% block bottom_bar %}{% endblock %}
+    </div>
+{% endblock %}

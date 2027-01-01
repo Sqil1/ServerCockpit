@@ -5,22 +5,17 @@ import './styles/app.scss';
 
 const LOADING_TEXT = 'Chargement...';
 
-function initAlerts() {
-    document.querySelectorAll('[data-action="close-alert"]').forEach((button) => {
-        button.addEventListener('click', () => button.closest('.alert').remove());
-    });
-}
-
 function initPasswordToggle() {
     const button = document.querySelector('[data-action="toggle-password"]');
     const field = document.getElementById('password');
     if (!button || !field) return;
 
+    button.hidden = false;
     button.addEventListener('click', () => {
         const show = field.type === 'password';
         field.type = show ? 'text' : 'password';
+        button.textContent = show ? 'Masquer' : 'Afficher';
         button.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
-        button.querySelector('i').className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
     });
 }
 
@@ -53,7 +48,6 @@ function initOtherForms() {
 }
 
 // « defer » : la page est déjà lue quand ce script démarre.
-initAlerts();
 initPasswordToggle();
 initLoginForm();
 initOtherForms();

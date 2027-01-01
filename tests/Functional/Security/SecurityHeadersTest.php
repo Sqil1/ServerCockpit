@@ -56,6 +56,8 @@ final class SecurityHeadersTest extends FunctionalTestCase
         $crawler = $this->client->request('GET', '/rien-ici');
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h2', '404');
+        self::assertSelectorTextSame('h1', 'Page introuvable');
+        self::assertSame('fr', $crawler->filter('html')->attr('lang'));
         self::assertCount(0, $crawler->filter('style, script, [style], [href^="data:"]'));
         self::assertCount(2, $links = $crawler->filter('link[href]'));
         foreach ($links->extract(['href']) as $href) {

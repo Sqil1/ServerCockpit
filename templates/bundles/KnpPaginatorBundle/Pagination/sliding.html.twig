@@ -1,0 +1,13 @@
+{# Le gabarit du bundle, avec des mots à la place de « << » et « > ». #}
+{% if pageCount > 1 %}
+    <nav class="pagination" aria-label="Pages">
+        {% if previous is defined %}<a rel="prev" href="{{ path(route, knp_pagination_query(query, previous, options)) }}">Précédente</a>{% endif %}
+        {% if first is defined and first not in pagesInRange %}<a href="{{ path(route, knp_pagination_query(query, first, options)) }}" aria-label="Première page">{{ first }}</a><span>…</span>{% endif %}
+        {% for page in pagesInRange %}
+            {% if page != current %}<a href="{{ path(route, knp_pagination_query(query, page, options)) }}" aria-label="Page {{ page }}">{{ page }}</a>
+            {% else %}<span class="current" aria-current="page">{{ page }}</span>{% endif %}
+        {% endfor %}
+        {% if last is defined and last not in pagesInRange %}<span>…</span><a href="{{ path(route, knp_pagination_query(query, last, options)) }}" aria-label="Dernière page">{{ last }}</a>{% endif %}
+        {% if next is defined %}<a rel="next" href="{{ path(route, knp_pagination_query(query, next, options)) }}">Suivante</a>{% endif %}
+    </nav>
+{% endif %}

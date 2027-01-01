@@ -30,12 +30,41 @@ enum ServiceState: string
         };
     }
 
+    /**
+     * Assez court pour la façade d'un tiroir : un texte coupé pourrait dire le contraire.
+     */
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::Starting => 'Démarre',
+            self::Degraded => 'Mauvaise santé',
+            default => $this->label(),
+        };
+    }
+
     public function tone(): string
     {
         return match ($this) {
             self::Running => 'ok',
-            self::Starting, self::Unknown => 'warning',
+            self::Starting => 'warning',
+            self::Unknown => 'unknown',
             self::Degraded, self::Stopped, self::Failed, self::Missing => 'danger',
+        };
+    }
+
+    /**
+     * L'état dans une phrase : « exemple-base arrêté ».
+     */
+    public function titleFor(string $name): string
+    {
+        return match ($this) {
+            self::Running => $name.' en marche',
+            self::Starting => $name.' démarre ou redémarre',
+            self::Degraded => $name.' en mauvaise santé',
+            self::Stopped => $name.' arrêté',
+            self::Failed => $name.' en échec',
+            self::Missing => $name.' introuvable',
+            self::Unknown => $name.' : état inconnu',
         };
     }
 
