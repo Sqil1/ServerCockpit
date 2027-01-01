@@ -123,7 +123,7 @@ installer() {
         dire "  réseau libre : $VPN_RESEAU. Réseaux déjà utilisés :" && sed 's/^/    /' <<<"$UTILISES"
     fi
     VPN_ADRESSE=${VPN_RESEAU%.0/24}.1
-    if LC_ALL=C ufw status | grep -q '^Status: active'; then ufw_actif=1; else dire '  ufw n'"'"'est pas actif : il n'"'"'est pas activé par ce script.'; fi
+    if grep -q '^Status: active' <<<"$(LC_ALL=C ufw status)"; then ufw_actif=1; else dire '  ufw n'"'"'est pas actif : il n'"'"'est pas activé par ce script.'; fi
 
     titre 'WireGuard'
     installer_paquets wireguard-tools nftables
@@ -160,16 +160,21 @@ F
     fi
 
     titre 'Pare-feu'
-    if LC_ALL=C ufw show added | grep -qE "^ufw allow $VPN_PORT/udp"; then
+    if grep -qE "^ufw allow $VPN_PORT/udp" <<<"$(LC_ALL=C ufw show added)"; then
         deja "port UDP $VPN_PORT ouvert"
     else
         agir "ouvrir le port UDP $VPN_PORT, et rien d'autre" ufw allow "$VPN_PORT/udp" comment 'ServerCockpit, VPN'
+    fi
+    if grep -qF "ufw allow in on $INTERFACE to $VPN_ADRESSE port 443 proto tcp" <<<"$(LC_ALL=C ufw show added)"; then
+        deja 'ServerCockpit joignable par le VPN'
+    else
+        agir 'laisser le VPN joindre ServerCockpit, sur le port 443 seulement' ufw allow in on "$INTERFACE" to "$VPN_ADRESSE" port 443 proto tcp comment 'ServerCockpit, pages'
     fi
     [ "$ufw_actif" = 1 ] || dire '  la règle servira quand ufw sera activé.'
 
     [ "$VERIFIER" = 0 ] || return 0
     titre 'Résultat'
-    ip -4 -o address show "$INTERFACE" | grep -qF "$VPN_ADRESSE/24" || erreur 'l'"'"'adresse du VPN est absente.'
+    grep -qF "$VPN_ADRESSE/24" <<<"$(ip -4 -o address show "$INTERFACE")" || erreur 'l'"'"'adresse du VPN est absente.'
     dire "  Le VPN est en marche. Adresse du serveur dans le VPN : $VPN_ADRESSE"
     dire "  Clé publique du serveur : $(wg show "$INTERFACE" public-key)"
 }

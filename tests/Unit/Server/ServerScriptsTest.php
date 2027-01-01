@@ -21,7 +21,7 @@ final class ServerScriptsTest extends TestCase
      */
     public static function scripts(): iterable
     {
-        foreach (['commun', 'installer-vpn', 'certificat', 'installer', 'sauvegarder', 'restaurer', 'preparer-archive'] as $name) {
+        foreach (['commun', 'installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer', 'preparer-archive'] as $name) {
             yield $name => [self::DIR.$name.'.sh'];
         }
     }
@@ -44,9 +44,9 @@ final class ServerScriptsTest extends TestCase
         $code = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents($script));
 
         self::assertDoesNotMatchRegularExpression('/\b(restart|stop|kill|try-restart)\b[^\n]*\b(nginx|php8\.4-fpm|postgresql|incus|ufw|ssh)/', $code);
-        self::assertDoesNotMatchRegularExpression('/apt(-get)?\b[^\n]*\b(upgrade|dist-upgrade|full-upgrade|autoremove)\b/', $code);
+        self::assertDoesNotMatchRegularExpression('/apt(-get)?\b[^\n]*(?<!--no-)\b(upgrade|dist-upgrade|full-upgrade|autoremove)\b/', $code);
         self::assertDoesNotMatchRegularExpression('/ufw\s+(disable|reset|reload|default|--force)/', $code);
-        self::assertDoesNotMatchRegularExpression('/\brm -rf? (\/|"?\$\{?\w+\}?"?\/?)(\s|$)/', str_replace('rm -rf "$TRAVAIL"', '', $code), 'Chaque effacement vise un dossier précis.');
+        self::assertDoesNotMatchRegularExpression('/\brm -rf? (\/|"?\$\{?\w+\}?"?\/?)(\s|$)/', str_replace(['rm -rf "$TRAVAIL"', 'rm -rf "${TRAVAIL:?}"'], '', $code), 'Chaque effacement vise un dossier précis.');
     }
 
     public function testWithoutRootNothingHappens(): void
@@ -54,7 +54,7 @@ final class ServerScriptsTest extends TestCase
         if (0 === posix_geteuid()) {
             self::markTestSkipped('Ce test se lance sans les droits root.');
         }
-        foreach (['installer-vpn', 'certificat', 'installer', 'sauvegarder', 'restaurer'] as $name) {
+        foreach (['installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer'] as $name) {
             $process = new Process(['bash', self::DIR.$name.'.sh']);
             self::assertSame(1, $process->run(), $name);
             self::assertStringContainsString('root', $process->getErrorOutput(), $name);
@@ -74,6 +74,22 @@ final class ServerScriptsTest extends TestCase
             self::assertStringContainsString(\sprintf('add_header %s "%s" always;', $name, $value), $nginx);
         }
         self::assertSame(\count($headers), substr_count($nginx, 'add_header'));
+    }
+
+    /**
+     * nginx ne sert directement que les dossiers nommés : un fichier public oublié répondrait « introuvable ».
+     */
+    public function testEveryPublicFileIsServed(): void
+    {
+        $nginx = (string) file_get_contents(self::DIR.'nginx/servercockpit.conf');
+        $public = \dirname(__DIR__, 3).'/public';
+        foreach ((array) scandir($public) as $name) {
+            if (\in_array($name, ['.', '..', 'index.php', '.htaccess', 'bundles'], true)) {
+                continue;
+            }
+            $served = is_dir($public.'/'.$name) ? str_contains($nginx, 'location ^~ /'.$name.'/ {') : 1 === preg_match('/^error\.(css|svg)$/', (string) $name);
+            self::assertTrue($served, $name.' n\'est pas servi par nginx.');
+        }
     }
 
     public function testNoRealNameIsWritten(): void

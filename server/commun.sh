@@ -1,6 +1,8 @@
 # Géré par ServerCockpit. Fonctions communes aux scripts du serveur. Ce fichier est lu par eux, il ne se lance pas seul.
 # shellcheck shell=bash disable=SC2034
 set -Eeuo pipefail
+# « … | poser » s'exécute ici et non à part : on sait ainsi si un fichier a changé.
+shopt -s lastpipe
 umask 022
 export LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 unset CDPATH
@@ -54,6 +56,14 @@ agir() {
 
 deja() { dire "  déjà fait : $*"; }
 
+# S'arrête sans un « oui » tapé au clavier. À appeler avant le premier changement.
+demander_accord() {
+    local reponse=''
+    [ -t 0 ] || erreur 'votre accord est nécessaire : lancez ce script dans un terminal. Rien n'"'"'a été changé.'
+    IFS= read -rp "  $1 Tapez oui pour continuer : " reponse || true
+    [ "$reponse" = oui ] || erreur 'sans votre accord, rien n'"'"'a été changé.'
+}
+
 # Lit un réglage sans exécuter le fichier.
 reglage() {
     local fichier=$REGLAGES/installation.conf
@@ -77,7 +87,7 @@ lire_vpn() {
     [[ $VPN_RESEAU =~ ^[0-9.]+/24$ && $VPN_ADRESSE =~ ^[0-9.]+$ && $VPN_PORT =~ ^[0-9]+$ ]] || erreur "$fichier est abîmé."
 }
 
-a_nous() { [ -f "$1" ] && [ ! -L "$1" ] && head -n 3 "$1" | grep -qF "$MARQUE"; }
+a_nous() { [ -f "$1" ] && [ ! -L "$1" ] && grep -qF "$MARQUE" <<<"$(head -n 3 "$1")"; }
 
 # Arrête tout avant le premier changement si un fichier à écrire appartient à quelqu'un d'autre.
 verifier_fichiers() {
@@ -94,7 +104,7 @@ poser() {
     local fichier=$1 droits=$2 proprietaire=$3 nouveau
     nouveau=$(mktemp "$TRAVAIL/fichier.XXXXXX")
     cat >"$nouveau"
-    head -n 3 "$nouveau" | grep -qF "$MARQUE" || erreur "contenu sans marque pour $fichier."
+    grep -qF "$MARQUE" <<<"$(head -n 3 "$nouveau")" || erreur "contenu sans marque pour $fichier."
     verifier_fichiers "$fichier"
     if [ -f "$fichier" ] && cmp -s "$nouveau" "$fichier" && [ "$(stat -c '%a %U:%G' "$fichier")" = "${droits#0} $proprietaire" ]; then
         deja "$fichier"
@@ -129,11 +139,13 @@ dossier() { # dossier CHEMIN DROITS PROPRIÉTAIRE:GROUPE
     agir "dossier $1" install -d -m "$2" -o "${3%:*}" -g "${3#*:}" "$1"
 }
 
+paquet_present() { [ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" = installed ]; }
+
 # Installe seulement ce qui manque. Refuse si Debian veut mettre à jour ou retirer quoi que ce soit.
 installer_paquets() {
     local manque=() paquet plan bloque=/usr/sbin/policy-rc.d
     for paquet in "$@"; do
-        [ "$(dpkg-query -W -f '${db:Status-Status}' "$paquet" 2>/dev/null)" = installed ] || manque+=("$paquet")
+        paquet_present "$paquet" || manque+=("$paquet")
     done
     if [ "${#manque[@]}" = 0 ]; then
         deja "paquets $*"
@@ -143,7 +155,14 @@ installer_paquets() {
         dire "  ferait : installer ${manque[*]}, sans mettre à jour ni redémarrer autre chose"
         return 0
     fi
+    if a_nous "$bloque"; then
+        # Un de ces scripts a été coupé net pendant un ajout. Le fichier est encore là : rien ne redémarre en finissant.
+        dire '  un ajout de paquets avait été coupé : il est terminé d'"'"'abord'
+        dpkg --configure -a </dev/null >"$TRAVAIL/apt.log" 2>&1 || { tail -n 20 "$TRAVAIL/apt.log" >&2; false; }
+        rm -f "$bloque"
+    fi
     [ ! -e "$bloque" ] || erreur "$bloque existe déjà. Un autre outil s'en sert : rien n'est installé."
+    [ -z "$(dpkg --audit)" ] || erreur 'des paquets Debian sont à moitié installés. Voyez « dpkg --audit » et réparez-les d'"'"'abord.'
     apt-get update -q >/dev/null
     plan=$(apt-get install -s --no-install-recommends --no-upgrade "${manque[@]}")
     if grep -qE '^Remv |^Inst [^ ]+ \[' <<<"$plan"; then
@@ -165,9 +184,10 @@ installer_paquets() {
 
 lire_postgres() {
     local lignes
-    lignes=$(pg_lsclusters -h | awk '$1 == 17 && $4 == "online" { print $3 }')
-    [[ $lignes =~ ^[0-9]+$ ]] || erreur 'il faut exactement un PostgreSQL 17 en marche.'
-    PG_PORT=$lignes
+    lignes=$(pg_lsclusters -h | awk '$1 == 17 && $4 ~ /^online/ { print $2, $3 }')
+    [[ $lignes =~ ^[A-Za-z0-9_.-]+\ [0-9]+$ ]] || erreur 'il faut exactement un PostgreSQL 17 en marche.'
+    PG_GRAPPE=${lignes% *}
+    PG_PORT=${lignes#* }
 }
 
 # Commandes d'administration, par le compte système postgres.
@@ -179,6 +199,19 @@ base_a_nous() { [ "$(pg -c "SELECT coalesce(shobj_description(oid, 'pg_database'
 creer_base() {
     pg -c "CREATE DATABASE $1 OWNER $MIGRATION TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER icu ICU_LOCALE 'fr' LOCALE 'C.UTF-8'" 2>"$TRAVAIL/pg" || { cat "$TRAVAIL/pg" >&2; false; }
     pg -c "COMMENT ON DATABASE $1 IS '$MARQUE'" -c "REVOKE ALL ON DATABASE $1 FROM PUBLIC"
+}
+
+# Une copie exacte de la base en service, pour la mettre à niveau. L'application doit être en pause.
+copier_base() {
+    pg -c "CREATE DATABASE $1 TEMPLATE $APP OWNER $MIGRATION"
+    pg -c "COMMENT ON DATABASE $1 IS '$MARQUE'" -c "REVOKE ALL ON DATABASE $1 FROM PUBLIC"
+}
+
+# Écrit à côté, avec les mêmes droits, puis renomme.
+remplacer_hba() {
+    cp -p "$2" "$2.servercockpit"
+    cat "$1" >"$2.servercockpit"
+    mv -f "$2.servercockpit" "$2"
 }
 
 # L'application lit et écrit les lignes, sans pouvoir changer la structure. À refaire après chaque migration.
@@ -205,8 +238,8 @@ restaurer_a_part() {
 
 # Met une base préparée à la place de la base en service. L'ancienne est gardée, sous un autre nom.
 remplacer_base() {
-    pg -c "ALTER DATABASE $APP RENAME TO $2"
-    pg -c "ALTER DATABASE $1 RENAME TO $APP"
+    # Les deux d'un coup : une coupure ne laisse jamais le serveur sans base.
+    pg -1 -c "ALTER DATABASE $APP RENAME TO $2" -c "ALTER DATABASE $1 RENAME TO $APP"
     donner_droits "$APP"
 }
 

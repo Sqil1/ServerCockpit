@@ -16,8 +16,8 @@ case "${1:-}" in
 esac
 preparer_script
 lire_postgres
-CLE=$(grep -m1 '^age1' "$REGLAGES/sauvegarde.pub" 2>/dev/null || true)
-[[ $CLE =~ ^age1[a-z0-9]{58}$ ]] || erreur "la clé publique des sauvegardes manque dans $REGLAGES/sauvegarde.pub."
+CLE=$(reglage CLE_SAUVEGARDE)
+[[ $CLE =~ ^age1[a-z0-9]{58}$ ]] || erreur 'CLE_SAUVEGARDE est vide ou mal écrite dans installation.conf.'
 base_a_nous "$APP" || erreur "la base $APP n'existe pas encore."
 
 chiffrer() {

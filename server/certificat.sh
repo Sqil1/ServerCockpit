@@ -62,8 +62,8 @@ date_fin() { date -d "$(openssl x509 -in "$DOSSIER/certificates/$DOMAINE.crt" -n
 
 recharger_nginx() {
     if [ ! -e /etc/nginx/sites-enabled/servercockpit.conf ]; then return 0; fi
-    nginx -t 2>"$TRAVAIL/nginx" || { cat "$TRAVAIL/nginx" >&2; erreur 'nginx refuse sa configuration : il n'"'"'est pas rechargé et garde l'"'"'ancien certificat.'; }
-    systemctl reload nginx
+    # nginx relit lui-même sa configuration avant de l'appliquer. L'essayer ici échouerait : ce service ne voit pas tout le serveur.
+    systemctl reload nginx || erreur 'nginx refuse sa configuration : il n'"'"'est pas rechargé et garde l'"'"'ancien certificat.'
     dire '  fait : nginx rechargé, sans redémarrage'
 }
 

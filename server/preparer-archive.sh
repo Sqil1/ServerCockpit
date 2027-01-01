@@ -13,7 +13,8 @@ VERSION=${1:-}
 cd "$(dirname "$0")/.."
 [ -z "$(git status --porcelain)" ] || erreur 'des fichiers ne sont pas commités : ils ne seraient pas dans l'"'"'archive.'
 
-NOM=servercockpit-$VERSION
+# La date et le numéro du commit : on sait toujours de quel code vient une version installée.
+NOM=servercockpit-$VERSION-$(date +%Y%m%d)-$(git rev-parse --short=8 HEAD)
 SORTIE=$PWD/var/archives
 mkdir -p "$SORTIE"
 [ ! -e "$SORTIE/$NOM.tar.gz" ] || erreur "$SORTIE/$NOM.tar.gz existe déjà."
@@ -37,10 +38,17 @@ for fichier in vendor/autoload_runtime.php public/build/entrypoints.json public/
 done
 [ ! -d vendor/phpunit ] || erreur 'des outils de développement sont dans l'"'"'archive.'
 [ -z "$(find . -name '.env*.local')" ] || erreur 'un réglage local est dans l'"'"'archive.'
-echo "$VERSION" >VERSION
+echo "${NOM#servercockpit-}" >VERSION
 
 cd "$TRAVAIL"
 tar --owner=0 --group=0 --numeric-owner --sort=name -czf "$NOM.tar.gz" "$NOM"
 sha256sum "$NOM.tar.gz" >"$NOM.tar.gz.sha256"
 mv "$NOM.tar.gz" "$NOM.tar.gz.sha256" "$SORTIE/"
-printf 'Archive prête :\n  %s\n  %s\n' "$SORTIE/$NOM.tar.gz" "$SORTIE/$NOM.tar.gz.sha256"
+cat <<F
+Archive prête, avec son empreinte :
+  $SORTIE/$NOM.tar.gz
+  $SORTIE/$NOM.tar.gz.sha256
+
+À copier sur le serveur, puis, dans le dossier où vous les avez mis :
+  sha256sum -c $NOM.tar.gz.sha256 && tar -xzf $NOM.tar.gz && cd $NOM/server
+F
