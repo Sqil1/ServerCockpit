@@ -111,6 +111,8 @@ creer_comptes() {
     dossier "$RACINE" 755 root:root
     dossier /var/lib/servercockpit 755 root:root
     dossier "$DONNEES" 750 "$APP:$APP"
+    # Dans cette racine presque vide, les programmes se trouvent par les mêmes raccourcis que dans Debian.
+    for d in bin sbin lib lib64; do [ -L "$RACINE/$d" ] || ln -s "usr/$d" "$RACINE/$d"; done
     for d in sessions pools lock; do dossier "$DONNEES/$d" 700 "$APP:$APP"; done
 }
 
@@ -174,7 +176,7 @@ migrations_faites() {
         pg -d "$1" -c 'SELECT version FROM doctrine_migration_versions' | sed 's/.*\\//' | sort
     fi
 }
-migrer() { console "$MIGRATION" "$CIBLE" "$1" doctrine:migrations:migrate --allow-no-migration -q; }
+migrer() { console_muette "$MIGRATION" "$CIBLE" "$1" doctrine:migrations:migrate --allow-no-migration -q; }
 
 # --- Version ----------------------------------------------------------------------------------------------------
 
@@ -196,7 +198,7 @@ preparer_version() {
     ln -s "$DONNEES/lock" "$CIBLE/var/lock"
     # Le cache est préparé par un compte sans pouvoir, puis rendu à root : l'application ne peut que le lire.
     install -d -m 755 -o "$MIGRATION" "$CIBLE/var/cache/prod"
-    console "$MIGRATION" "$CIBLE" "$APP" cache:warmup -q
+    console_muette "$MIGRATION" "$CIBLE" "$APP" cache:warmup -q
     chown -R root:root "$CIBLE/var/cache/prod"
     chmod -R a+rX,go-w "$CIBLE"
     touch "$CIBLE/.complet"
@@ -319,7 +321,7 @@ terminer() {
         else
             pause_application
             debrancher_nginx
-            echo 'ServerCockpit est arrêté et retiré de nginx. Corrigez, puis relancez ce script.' >&2
+            echo 'ServerCockpit est arrêté et retiré de nginx. Corrigez, puis relancez ce script. Détails : journalctl -u servercockpit-web' >&2
         fi
     fi
     rm -rf "${TRAVAIL:?}"

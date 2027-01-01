@@ -57,7 +57,7 @@ if [ "$REMPLACER" = 0 ]; then
     agir "restaurer $(basename "$FICHIER") dans la base $A_PART" dechiffrer_et_restaurer
     [ "$VERIFIER" = 0 ] || exit 0
     # Une copie ancienne peut dater d'une version précédente : elle est mise au niveau de la version installée.
-    console "$MIGRATION" "$CODE/current" "$A_PART" doctrine:migrations:migrate --allow-no-migration -q
+    console_muette "$MIGRATION" "$CODE/current" "$A_PART" doctrine:migrations:migrate --allow-no-migration -q
     dire "  en service : $(compter "$APP")"
     dire "  restaurée  : $(compter "$A_PART")"
     dire '  Rien n'"'"'a changé pour l'"'"'application. Pour mettre la base restaurée en service : restaurer.sh --remplacer'

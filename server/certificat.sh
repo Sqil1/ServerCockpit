@@ -53,9 +53,13 @@ lancer_lego() {
         # lego lit la valeur dans le fichier : elle n'apparaît ni dans la commande, ni dans son environnement.
         variables+=("${nom}_FILE=$CLE_OVH/$nom")
     done
+    # lego écrit beaucoup, en anglais : son texte ne sert qu'en cas d'échec.
     env "${variables[@]}" "OVH_ENDPOINT=${ESSAI_OVH:-ovh-eu}" OVH_PROPAGATION_TIMEOUT=300 \
         lego --accept-tos --email "$COURRIEL" --server "${ESSAI_ACME:-https://acme-v02.api.letsencrypt.org/directory}" \
-        --path "$DOSSIER" --dns ovh --domains "$DOMAINE" --key-type ec256 ${ESSAI_DNS:+--dns.resolvers "$ESSAI_DNS"} "$@"
+        --path "$DOSSIER" --dns ovh --domains "$DOMAINE" --key-type ec256 ${ESSAI_DNS:+--dns.resolvers "$ESSAI_DNS"} "$@" >"$TRAVAIL/lego" 2>&1 || {
+        tail -n 12 "$TRAVAIL/lego" >&2
+        erreur 'le certificat n'"'"'a pas été obtenu. Vérifiez la clé OVH, et que ce domaine est bien dans ce compte OVH.'
+    }
 }
 
 date_fin() { date -d "$(openssl x509 -in "$DOSSIER/certificates/$DOMAINE.crt" -noout -enddate | cut -d= -f2)" +%d/%m/%Y; }

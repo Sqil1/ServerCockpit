@@ -13,7 +13,7 @@ CODE=/opt/servercockpit
 DONNEES=/var/lib/servercockpit-app
 OUTILS=/usr/local/lib/servercockpit
 COPIES=/var/backups/servercockpit
-ICI=$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd)
+ICI=$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd -P)
 # Nom du compte système, du compte PostgreSQL et de la base.
 APP=servercockpit
 MIGRATION=servercockpit_migration
@@ -253,6 +253,9 @@ console() {
         "DATABASE_URL=postgresql://$compte@localhost/$base?host=/run/postgresql&port=$PG_PORT&serverVersion=17&charset=utf8" \
         php8.4 "$version/bin/console" --no-interaction "$@" </dev/null
 }
+
+# La même, sans ses messages techniques. Ils sont montrés si elle échoue.
+console_muette() { console "$@" >"$TRAVAIL/console" 2>&1 || { tail -n 20 "$TRAVAIL/console" >&2; false; }; }
 
 MINUTEURS=(servercockpit-status servercockpit-sites servercockpit-purge servercockpit-sauvegarde servercockpit-certificat)
 TRAVAUX=(servercockpit-sites.service servercockpit-purge.service servercockpit-sauvegarde.service)

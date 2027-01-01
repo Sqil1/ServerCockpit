@@ -163,12 +163,12 @@ F
     if grep -qE "^ufw allow $VPN_PORT/udp" <<<"$(LC_ALL=C ufw show added)"; then
         deja "port UDP $VPN_PORT ouvert"
     else
-        agir "ouvrir le port UDP $VPN_PORT, et rien d'autre" ufw allow "$VPN_PORT/udp" comment 'ServerCockpit, VPN'
+        agir "ouvrir le port UDP $VPN_PORT, et rien d'autre" ouvrir "$VPN_PORT/udp" comment 'ServerCockpit, VPN'
     fi
     if grep -qF "ufw allow in on $INTERFACE to $VPN_ADRESSE port 443 proto tcp" <<<"$(LC_ALL=C ufw show added)"; then
         deja 'ServerCockpit joignable par le VPN'
     else
-        agir 'laisser le VPN joindre ServerCockpit, sur le port 443 seulement' ufw allow in on "$INTERFACE" to "$VPN_ADRESSE" port 443 proto tcp comment 'ServerCockpit, pages'
+        agir 'laisser le VPN joindre ServerCockpit, sur le port 443 seulement' ouvrir in on "$INTERFACE" to "$VPN_ADRESSE" port 443 proto tcp comment 'ServerCockpit, pages'
     fi
     [ "$ufw_actif" = 1 ] || dire '  la règle servira quand ufw sera activé.'
 
@@ -178,6 +178,8 @@ F
     dire "  Le VPN est en marche. Adresse du serveur dans le VPN : $VPN_ADRESSE"
     dire "  Clé publique du serveur : $(wg show "$INTERFACE" public-key)"
 }
+
+ouvrir() { ufw allow "$@" >/dev/null; }
 
 creer_cle() { (umask 077 && wg genkey >"$CLE.nouveau" && mv "$CLE.nouveau" "$CLE"); }
 
