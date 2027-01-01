@@ -3,6 +3,8 @@
 #
 #   restaurer.sh --verifier FICHIER      dit ce qui serait fait, sans rien changer
 #   restaurer.sh FICHIER                 restaure dans la base « servercockpit_restauration ». Rien ne change pour l'application
+#   restaurer.sh --ovh                   montre les copies rangées chez OVH
+#   restaurer.sh --ovh NOM               prend cette copie chez OVH, puis la restaure de la même façon
 #   restaurer.sh --remplacer             met cette base en service. L'ancienne est gardée à côté
 #
 # La clé privée se colle au clavier. Elle n'est jamais écrite sur le disque.
@@ -13,11 +15,34 @@ A_PART=${APP}_restauration
 REMPLACER=0
 if [ "${1:-}" = --verifier ]; then VERIFIER=1; shift; fi
 if [ "${1:-}" = --remplacer ]; then REMPLACER=1; shift; fi
+OVH=0
+if [ "${1:-}" = --ovh ]; then OVH=1; shift; fi
 FICHIER=${1:-}
+NOM=$(basename -- "$FICHIER")
 preparer_script
 lire_postgres
 lire_domaine
 lire_vpn
+
+# Apporte la copie dans un fichier provisoire, effacé à la fin.
+telecharger() {
+    [ -f "$RCLONE_FICHIER" ] || erreur 'les copies chez OVH ne sont pas réglées : sudo servercockpit-reglages ovh'
+    if [ -z "$FICHIER" ]; then
+        rcl lsf --files-only --include 'base-*.dump.age' --format ps --separator '  ' "$DISTANT" >"$TRAVAIL/liste" || erreur "$(raison_rclone)."
+        titre 'Copies chez OVH (nom, taille en octets)'
+        sort -r "$TRAVAIL/liste" | sed 's/^/  /'
+        [ -s "$TRAVAIL/liste" ] || dire '  aucune'
+        dire '  Pour en restaurer une à part : restaurer.sh --ovh NOM'
+        exit 0
+    fi
+    [[ $FICHIER =~ ^base-[0-9]{8}-[0-9]{6}-(nuit|avant|main)\.dump\.age$ ]] || erreur 'ce n'"'"'est pas le nom d'"'"'une copie. Pour les voir : restaurer.sh --ovh'
+    if [ "$VERIFIER" = 1 ]; then dire "  ferait : prendre $NOM chez OVH, puis la restaurer dans la base $A_PART"; exit 0; fi
+    install -d -m 700 -o root -g root "$COPIES"
+    FICHIER=$COPIES/base-venue-d-ovh.partiel
+    trap 'rm -f "$COPIES/base-venue-d-ovh.partiel"; rm -rf "$TRAVAIL"' EXIT
+    rcl copyto "$DISTANT$NOM" "$FICHIER" || erreur "la copie n'a pas pu être prise : $(raison_rclone)."
+    dire "  fait : $NOM prise chez OVH, $(stat -c %s "$FICHIER") octets"
+}
 
 compter() {
     pg -d "$1" -F ' ' -c "SELECT 'comptes ' || (SELECT count(*) FROM \"user\") || ', sites ' || (SELECT count(*) FROM site) || ', contrôles ' || (SELECT count(*) FROM site_check) || ', journal ' || (SELECT count(*) FROM audit_log) || ', dernière ligne du journal ' || coalesce((SELECT to_char(max(created_at), 'DD/MM/YYYY HH24:MI') FROM audit_log), 'aucune')"
@@ -53,8 +78,9 @@ mettre_en_service() {
 
 if [ "$REMPLACER" = 0 ]; then
     titre 'Restauration à part'
+    [ "$OVH" = 0 ] || telecharger
     [ -f "$FICHIER" ] || erreur 'indiquez le fichier à restaurer.'
-    agir "restaurer $(basename "$FICHIER") dans la base $A_PART" dechiffrer_et_restaurer
+    agir "restaurer $NOM dans la base $A_PART" dechiffrer_et_restaurer
     [ "$VERIFIER" = 0 ] || exit 0
     # Une copie ancienne peut dater d'une version précédente : elle est mise au niveau de la version installée.
     console_muette "$MIGRATION" "$CODE/current" "$A_PART" doctrine:migrations:migrate --allow-no-migration -q

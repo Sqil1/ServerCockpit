@@ -1,14 +1,17 @@
 # Géré par ServerCockpit. Refait à chaque installation : ne pas modifier à la main.
 [Unit]
 Description=Sauvegarde chiffrée de ServerCockpit
-After=postgresql.service
+After=postgresql.service network-online.target
+Wants=network-online.target
+# Copie ou envoi raté : un courriel part, s'il est réglé.
+OnFailure=servercockpit-alerte@%n.service
 
 [Service]
 Type=oneshot
 Slice=servercockpit.slice
-ExecStart=/usr/bin/bash /usr/local/lib/servercockpit/sauvegarder.sh
+ExecStart=/usr/bin/bash /usr/local/lib/servercockpit/sauvegarder.sh --nuit
 Nice=10
-TimeoutStartSec=1800
+TimeoutStartSec=3600
 IOSchedulingClass=idle
 ProtectSystem=strict
 ReadWritePaths=/var/backups/servercockpit /run/lock

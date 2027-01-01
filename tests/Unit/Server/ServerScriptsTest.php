@@ -15,15 +15,17 @@ use Symfony\Component\Process\Process;
 final class ServerScriptsTest extends TestCase
 {
     private const DIR = __DIR__.'/../../../server/';
+    private const BIN = __DIR__.'/../../../bin/deployer-construire';
 
     /**
      * @return iterable<string, array{string}>
      */
     public static function scripts(): iterable
     {
-        foreach (['commun', 'installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer', 'preparer-archive'] as $name) {
+        foreach (['commun', 'installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer', 'reglages', 'ouvrir', 'deployer'] as $name) {
             yield $name => [self::DIR.$name.'.sh'];
         }
+        yield 'deployer-construire' => [self::BIN];
     }
 
     #[DataProvider('scripts')]
@@ -54,7 +56,7 @@ final class ServerScriptsTest extends TestCase
         if (0 === posix_geteuid()) {
             self::markTestSkipped('Ce test se lance sans les droits root.');
         }
-        foreach (['installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer'] as $name) {
+        foreach (['installer-vpn', 'certificat', 'installer', 'desinstaller', 'sauvegarder', 'restaurer', 'reglages', 'ouvrir', 'deployer'] as $name) {
             $process = new Process(['bash', self::DIR.$name.'.sh']);
             self::assertSame(1, $process->run(), $name);
             self::assertStringContainsString('root', $process->getErrorOutput(), $name);
@@ -109,5 +111,70 @@ final class ServerScriptsTest extends TestCase
         foreach ($lines[0] as $line) {
             self::assertStringContainsString('timeout 10 incus ', $line);
         }
+    }
+
+    /** Les clés sont lues dans un fichier de root : elles n'apparaissent jamais dans la liste des commandes. */
+    public function testKeysAreTypedWithoutBeingShown(): void
+    {
+        $script = (string) file_get_contents(self::DIR.'reglages.sh');
+
+        self::assertMatchesRegularExpression('/^lire_secret\(\) .*?read -rsp /ms', $script);
+        self::assertSame(3, preg_match_all('/^    lire_secret \'(Clé d|Clé secrète|Mot de passe)/m', $script));
+        self::assertSame(2, substr_count($script, 'umask 077'));
+        self::assertDoesNotMatchRegularExpression('/--s3-|config create/', $script);
+    }
+
+    /** Une copie faite avant une mise à jour n'efface jamais celle d'une nuit. */
+    public function testEachKindOfBackupIsCountedApart(): void
+    {
+        self::assertStringContainsString('-name "base-*-$SORTE.dump.age" | sort -r', (string) file_get_contents(self::DIR.'sauvegarder.sh'));
+        self::assertStringContainsString('sauvegarder.sh --nuit', (string) file_get_contents(self::DIR.'systemd/servercockpit-sauvegarde.service'));
+        foreach (['installer', 'desinstaller'] as $name) {
+            self::assertDoesNotMatchRegularExpression('/bash [^\n]*sauvegarder\.sh/', (string) file_get_contents(self::DIR.$name.'.sh'));
+        }
+    }
+
+    /** Le mot de passe d'envoi n'est donné qu'à la tâche qui envoie le courriel, jamais aux pages. */
+    public function testAFailedBackupSendsAMail(): void
+    {
+        self::assertStringContainsString('OnFailure=servercockpit-alerte@%n.service', (string) file_get_contents(self::DIR.'systemd/servercockpit-sauvegarde.service'));
+        foreach ((array) glob(self::DIR.'systemd/*') as $unit) {
+            self::assertSame(str_contains((string) $unit, 'alerte@'), str_contains((string) file_get_contents((string) $unit), 'courriel.env'), (string) $unit);
+        }
+    }
+
+    public function testTheSendingScriptNeedsAServer(): void
+    {
+        foreach (['' => 'est absent', '-oProxyCommand=essai' => 'mal écrit'] as $server => $reason) {
+            $process = new Process(['bash', self::BIN], env: ['SERVERCOCKPIT_SERVEUR' => $server]);
+            self::assertSame(1, $process->run());
+            self::assertStringContainsString($reason, $process->getErrorOutput());
+        }
+    }
+
+    /** Retirer le dernier appareil le coupe vraiment, et n'empêche pas la mise à jour suivante. */
+    public function testTheVpnCanBeWrittenWithoutAnyDevice(): void
+    {
+        $script = <<<'BASH'
+            set -Eeuo pipefail; shopt -s lastpipe
+            MARQUE=essai; VPN_ADRESSE=192.0.2.1; VPN_PORT=1; CLE=cle; RELAIS=relais; INTERFACE=essai0; CONF=conf
+            APPAREILS=$(mktemp); echo '# Aucun appareil.' >"$APPAREILS"
+            poser() { cat; }
+            eval "$(sed -n '/^ecrire_reglages() {/,/^}/p' "$1")"
+            ecrire_reglages; rm -f "$APPAREILS"; echo FIN
+            BASH;
+        $process = new Process(['bash', '-c', $script, 'essai', self::DIR.'installer-vpn.sh']);
+
+        self::assertSame(0, $process->run(), $process->getErrorOutput());
+        self::assertStringContainsString('FIN', $process->getOutput());
+    }
+
+    /** Une coupure après le contrôle de santé ne doit jamais remettre l'ancien programme avec la nouvelle base. */
+    public function testTheUpdateIsFinishedBeforeItsNoteIsPutAway(): void
+    {
+        $script = (string) file_get_contents(self::DIR.'installer.sh');
+        $health = strpos($script, "verifier_sante || erreur 'ServerCockpit ne répond pas");
+        self::assertIsInt($health);
+        self::assertLessThan(strpos($script, 'mv -f "$ETAT/en-cours" "$ETAT/precedente"', $health), strpos($script, 'EN_BASCULE=0', $health));
     }
 }

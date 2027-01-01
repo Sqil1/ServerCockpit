@@ -49,11 +49,18 @@ effacer_services() {
     # Les minuteurs d'abord, pour que rien ne reparte.
     for nom in "$@"; do if [[ $nom = *.timer ]]; then systemctl disable -q --now "$nom"; fi; done
     systemctl disable -q --now servercockpit-web.service
-    for nom in "$@"; do if [[ $nom = *.service ]]; then systemctl stop "$nom"; fi; done
+    for nom in "$@"; do if [[ $nom = *.service ]]; then systemctl stop "${nom/@./@*.}"; fi; done
     for nom in "$@"; do rm -f "/etc/systemd/system/$nom"; done
     # La date du dernier passage de chaque minuteur, gardée par systemd.
     rm -f /var/lib/systemd/timers/stamp-servercockpit-*.timer
     systemctl daemon-reload
+}
+
+retirer_commandes() {
+    local nom
+    for nom in mise-a-jour retour reglages; do
+        if a_nous "/usr/local/sbin/servercockpit-$nom"; then rm -f "/usr/local/sbin/servercockpit-$nom"; fi
+    done
 }
 
 retirer_vpn() {
@@ -88,7 +95,8 @@ fermer_base() {
 
 retirer_fichiers() {
     rm -rf /opt/servercockpit/versions /var/lib/servercockpit-racine /var/lib/servercockpit-app /var/lib/servercockpit
-    rm -f /opt/servercockpit/current /var/lib/servercockpit-installation/precedente /var/lib/servercockpit-installation/en-cours
+    rm -f /opt/servercockpit/current "$ETAT/precedente" "$ETAT/en-cours" "$ETAT/guidee"
+    retirer_commandes
     rmdir /opt/servercockpit 2>/dev/null || true
     rm -f /etc/servercockpit/nginx.conf /etc/servercockpit/nginx-php.conf /etc/servercockpit/nginx-entetes.conf /etc/servercockpit/php.ini /etc/servercockpit/php-fpm.conf
     if a_nous "$SYSCTL"; then
@@ -98,6 +106,7 @@ retirer_fichiers() {
     fi
 }
 
+SANS_RAPPEL=1
 preparer_script
 titre 'Contrôles'
 lire_postgres
@@ -108,7 +117,7 @@ if [ "$VERIFIER" = 0 ]; then
 fi
 titre 'Retrait'
 # Une dernière copie, tant que tout est là.
-if [ -L "$CODE/current" ] && base_existe "$APP"; then agir 'dernière sauvegarde' bash "$(dirname "$0")/sauvegarder.sh"; fi
+if [ -L "$CODE/current" ] && base_existe "$APP"; then agir 'dernière sauvegarde' sauvegarder_avant "$(dirname "$0")"; fi
 retirer_site
 retirer_services
 retirer_vpn

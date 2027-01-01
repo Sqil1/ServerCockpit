@@ -1,36 +1,35 @@
 # Installer ServerCockpit
 
-Pour un serveur Debian 13 qui fait déjà tourner d'autres applications, avec nginx et PostgreSQL 17. Comptez une heure la première fois, surtout pour OVH et le VPN.
+Pour un serveur Debian 13 qui fait déjà tourner d'autres applications, avec nginx et PostgreSQL 17.
 
 Les noms et adresses de cette page sont fictifs : remplacez `cockpit.exemple.example`, `192.0.2.10` et `vous` par les vôtres.
 
-## Ce qui va se passer
+| Geste | Où | Commande |
+|---|---|---|
+| Envoyer une version | votre poste | `bin/deployer-construire` |
+| Installer la première fois | serveur | celle affichée par l'envoi |
+| Mettre à jour | serveur | `sudo servercockpit-mise-a-jour ~/NOM.tar.gz` |
+| Revenir à la version d'avant | serveur | `sudo servercockpit-retour` |
+| Régler les copies chez OVH et le courriel | serveur | `sudo servercockpit-reglages` |
 
-- ServerCockpit s'ouvre seulement par un VPN (un tunnel privé entre vos appareils et le serveur). Depuis Internet, il ne répond pas.
-- Il a son propre programme PHP, sa base, son compte système et son certificat. Il ne partage que nginx et PostgreSQL avec vos autres applications.
-- nginx et PostgreSQL sont rechargés, jamais redémarrés. Vos autres applications continuent de répondre.
-- **S'il manque des extensions PHP, le script s'arrête avant tout changement et demande votre accord.** Debian redémarrerait php8.4-fpm ; le script l'en empêche. Vos autres applications auront ces extensions au prochain redémarrage de php8.4-fpm.
+Ce qu'il faut savoir :
 
-Partout : si un script affiche `ARRÊT`, lisez la phrase qui suit, corrigez, puis **relancez la même commande**. Ce qui est déjà fait n'est pas refait.
+- ServerCockpit s'ouvre seulement par un VPN, un tunnel privé entre vos appareils et le serveur.
+- nginx, PostgreSQL et le PHP des autres applications ne sont jamais redémarrés.
+- Rien n'est changé avant votre `oui`. Si un script affiche `ARRÊT`, lisez la phrase, corrigez, puis **relancez la même commande** : ce qui est fait n'est pas refait.
 
 ## 1. Préparer, sur votre poste
 
-**Gardez une seconde fenêtre SSH ouverte sur le serveur** pendant toute l'installation, et vérifiez que la console de votre hébergeur s'ouvre. Le script ne touche pas à SSH : c'est une précaution.
-
-### La clé des sauvegardes
+**La clé des sauvegardes**
 
 ```
 sudo apt install age
 age-keygen -o cle-sauvegardes-servercockpit.txt
 ```
 
-Vous devez voir `Public key: age1...`. Notez cette ligne : elle ira sur le serveur.
+La ligne `Public key: age1...` sera demandée par le serveur. Rangez le fichier dans votre gestionnaire de mots de passe, jamais sur le serveur. **Sans lui, aucune sauvegarde ne se relit.**
 
-Rangez le fichier dans votre gestionnaire de mots de passe, et jamais sur le serveur. **Sans lui, aucune sauvegarde ne se relit.**
-
-### La clé OVH
-
-Elle sert à prouver que le domaine est à vous, pour obtenir le certificat HTTPS.
+**La clé OVH du domaine**, pour le certificat HTTPS
 
 1. Ouvrez <https://eu.api.ovh.com/createToken/>.
 2. Validité : `Unlimited`. Droits, avec votre domaine à la place de `exemple.example` :
@@ -41,157 +40,141 @@ Elle sert à prouver que le domaine est à vous, pour obtenir le certificat HTTP
    | POST | `/domain/zone/exemple.example/refresh` |
    | DELETE | `/domain/zone/exemple.example/record/*` |
 
-3. Gardez la page ouverte : trois valeurs seront demandées à l'étape 3.
+3. Gardez la page ouverte : ses trois valeurs seront demandées.
 
-### L'archive
+## 2. Installer
 
-Dans le dossier du projet, tout étant commité :
-
-```
-server/preparer-archive.sh 1.0.0
-```
-
-Vous devez voir `Archive prête, avec son empreinte`, puis deux fichiers et une commande. Copiez ces deux fichiers sur le serveur :
+Sur votre poste, dans le dossier du projet. La première ligne ne se tape qu'une fois :
 
 ```
-scp var/archives/servercockpit-1.0.0-* vous@192.0.2.10:
+echo 'export SERVERCOCKPIT_SERVEUR=vous@192.0.2.10' >> ~/.bashrc && . ~/.bashrc
+bin/deployer-construire
 ```
 
-## 2. Régler, sur le serveur
+La branche `main` est envoyée. Pour une autre : `bin/deployer-construire --ref develop`.
 
-Collez la commande affichée par `preparer-archive.sh` : elle vérifie l'archive, l'ouvre et entre dans son dossier. Vous devez voir `OK` (ou `Réussi`).
-Si vous voyez `FAILED` ou `ÉCHEC` : copiez de nouveau les deux fichiers.
+Gardez une seconde fenêtre SSH ouverte sur le serveur, par précaution, puis collez la commande affichée. Elle pose ses questions, contrôle le serveur, montre un résumé et attend `oui` (ou `corriger`). Après l'installation, elle propose de créer votre compte et d'ajouter votre premier appareil. Coupée, elle se relance : vos réponses sont gardées.
 
-Toutes les commandes suivantes se lancent depuis ce dossier, qui finit par `/server`.
+Rien ne s'affiche quand vous collez une clé, c'est voulu.
 
-```
-sudo install -D -m 644 installation.example.conf /etc/servercockpit/installation.conf
-sudo nano /etc/servercockpit/installation.conf
-```
+**Votre appareil** : installez l'application WireGuard, puis « Ajouter un tunnel », « Créer ». Copiez sa clé **publique** quand le serveur la demande, puis recopiez dans l'application les réglages affichés. La clé privée reste sur l'appareil.
 
-Remplissez les lignes : le domaine, votre courriel, l'adresse publique du serveur, et la clé `age1...`. Pas d'espace autour de `=`. Dans nano : `Ctrl+O`, `Entrée`, puis `Ctrl+X`.
+**L'adresse** : chez OVH, dans la zone DNS du domaine, ajoutez l'entrée **A** affichée à la fin. Son adresse est privée : elle ne sert que dans le VPN.
 
-## 3. Installer
-
-```
-sudo ./certificat.sh --cle-ovh
-```
-
-Collez les trois valeurs d'OVH, une par une. Rien ne s'affiche quand vous collez, c'est voulu. Vous devez voir `Clé OVH rangée`.
-
-```
-sudo ./installer.sh --verifier
-```
-
-Cette commande ne change rien. Elle dit ce qui serait fait. Vous devez arriver au bout sans `ARRÊT`.
-
-```
-sudo ./installer.sh
-```
-
-Si elle pose une question, lisez-la, puis tapez `oui` pour continuer. Toute autre réponse arrête tout, sans rien changer.
-
-À la fin, vous devez voir :
-
-```
-  santé : page de connexion, styles et base corrects
-  nginx, php8.4-fpm et PostgreSQL : toujours les mêmes programmes, non redémarrés
-  ServerCockpit 1.0.0-... répond à https://cockpit.exemple.example, par le VPN seulement.
-  À FAIRE chez OVH : une entrée A pour cockpit.exemple.example, vers 10.x.x.1.
-```
+Activez le tunnel, puis ouvrez `https://cockpit.exemple.example`.
 
 | Si vous voyez | Faites |
 |---|---|
-| `le certificat n'a pas été obtenu` | Refaites la clé OVH : les droits ou le nom du domaine sont souvent en cause. Puis `sudo ./certificat.sh --cle-ovh` et `sudo ./installer.sh` |
-| `nginx refuse déjà sa configuration` | Le problème existait avant. `sudo nginx -t` dit où |
-| `ServerCockpit est arrêté et retiré de nginx` | Vos autres applications continuent. `sudo journalctl -u servercockpit-web -n 30`, puis relancez |
-| `Incus est installé mais ne répond pas` | `systemctl status incus`. Le redémarrer peut couper vos conteneurs : à faire au bon moment. Puis relancez |
-| La connexion est coupée pendant l'installation | Reconnectez-vous, revenez dans le même dossier, relancez la même commande |
+| `l'archive ne correspond pas à son empreinte` | Relancez `bin/deployer-construire` |
+| `le certificat n'a pas été obtenu` | Refaites la clé OVH, relancez, et tapez `corriger` au résumé |
+| `nginx refuse déjà sa configuration` | Le problème existait avant : `sudo nginx -t` dit où |
+| `Incus est installé mais ne répond pas` | `systemctl status incus`. Le redémarrer peut couper vos conteneurs |
+| WireGuard : « Dernier échange » reste vide | Ouvrez le port UDP 51820 dans le pare-feu de votre hébergeur |
+| Le tunnel marche, le nom est introuvable | Attendez une heure. Sinon, ajoutez `DNS = 9.9.9.9` dans la partie `[Interface]` de l'appareil : certaines box refusent les adresses privées |
 
-## 4. Se connecter
+## 3. Copier les sauvegardes chez OVH
 
-### L'adresse
+Dans l'espace client OVH : **Public Cloud**, votre projet, puis **Stockage › Object Storage**.
 
-Chez OVH, dans la zone DNS du domaine, ajoutez une entrée **A** : le nom `cockpit`, vers l'adresse `10.x.x.1` affichée à la fin de l'installation. Cette adresse est privée : elle ne sert que dans le VPN.
+**L'utilisateur, pour ServerCockpit seul**
 
-### Votre compte
+1. Onglet **Utilisateurs**, **Créer un utilisateur**, nom `servercockpit`, **Créer**.
+2. Gardez la page ouverte : la clé secrète n'est affichée qu'une fois.
 
-```
-sudo /usr/local/lib/servercockpit/installer.sh --administrateur
-```
+**L'espace**
 
-Répondez aux questions. Vous devez voir `Utilisateur administrateur créé`.
+1. Onglet **Conteneurs**, **Créer un conteneur d'objets**.
+2. Type : **API compatible S3**. Nom : `servercockpit-sauvegardes`. S'il est déjà pris, ajoutez une fin, comme `servercockpit-sauvegardes-7k2`.
+3. Région : une **autre** que celle du serveur, par exemple Strasbourg. Notez son code : `sbg`.
+4. Utilisateur : `servercockpit`. Puis **Créer**.
 
-### Votre appareil
+**Les droits : cet espace et aucun autre**
 
-1. Installez l'application WireGuard (téléphone ou ordinateur), puis « Ajouter un tunnel », « Créer ». Elle fabrique deux clés. Copiez la clé **publique**.
-2. Sur le serveur, avec un nom simple et cette clé :
+1. Sur votre poste, enregistrez ce texte dans `politique.json`, avec le nom exact de votre espace aux deux endroits :
 
+   ```json
+   {"Statement":[{"Sid":"ServerCockpit","Effect":"Allow",
+     "Action":["s3:ListBucket","s3:GetBucketLocation","s3:GetObject","s3:PutObject","s3:DeleteObject",
+               "s3:ListBucketMultipartUploads","s3:ListMultipartUploadParts","s3:AbortMultipartUpload"],
+     "Resource":["arn:aws:s3:::servercockpit-sauvegardes","arn:aws:s3:::servercockpit-sauvegardes/*"]}]}
    ```
-   sudo /usr/local/lib/servercockpit/installer-vpn.sh ajouter-appareil telephone CLE-PUBLIQUE
-   ```
 
-3. Recopiez dans l'application les réglages affichés. Gardez la clé privée déjà présente, et ne l'envoyez nulle part.
-4. Activez le tunnel, puis ouvrez `https://cockpit.exemple.example`. Vous devez voir la page de connexion.
+2. Onglet **Utilisateurs**, bouton `...` de `servercockpit`, **Importer une politique**, choisissez ce fichier, **Importer**.
 
-Recommencez pour chaque appareil. Un appareil perdu se retire avec `sudo /usr/local/lib/servercockpit/installer-vpn.sh retirer-appareil telephone`.
+**Le ménage**, utile si OVH garde les anciennes versions des fichiers
 
-| Si la page ne s'ouvre pas | Faites |
-|---|---|
-| « Dernier échange » (ou « poignée de main ») reste vide dans WireGuard | Le tunnel n'arrive pas. Si votre hébergeur a son propre pare-feu, ouvrez-y le port UDP 51820 |
-| Le tunnel marche, mais le nom est introuvable | L'entrée DNS met parfois une heure. Certaines box refusent aussi les noms qui mènent à une adresse privée : ajoutez la ligne `DNS = 9.9.9.9` dans la partie `[Interface]` de l'appareil, ou autorisez ce domaine dans la box |
-| « Connexion refusée » | `sudo systemctl status servercockpit-web nginx` |
+1. Onglet **Conteneurs**, cliquez sur l'espace, onglet **Cycle de vie**, **Créer une règle**. Nom : `menage`.
+2. **Appliquer à tous les objets du conteneur**, puis activez :
+   - **Supprimer les marqueurs de suppression d'objets expirés** ;
+   - **Faire expirer les versions non courantes après un nombre de jours** : `1` jour, `0` version à conserver ;
+   - **Interrompre et supprimer les multipart uploads incomplets** : `1` jour.
+3. **Créer**.
 
-### Les services à surveiller
+**Sur le serveur**
 
 ```
-sudo nano /etc/servercockpit/services.list
+sudo servercockpit-reglages ovh
 ```
 
-Le fichier explique lui-même quoi écrire. La page change dans la minute.
+La clé est essayée avant d'être gardée : écrire, relire, effacer, et ne pouvoir ouvrir aucun autre espace. Une première copie part aussitôt.
 
-## 5. Mettre à jour
-
-Comme la première fois : `server/preparer-archive.sh 1.0.1` et `scp` sur votre poste, la commande affichée sur le serveur, puis :
+## 4. Recevoir un courriel en cas d'échec
 
 ```
-sudo ./installer.sh
+sudo servercockpit-reglages courriel
 ```
 
-Une sauvegarde est faite avant. Si la nouvelle version ne répond pas bien, l'ancienne est remise toute seule, avec sa base.
+Donnez le serveur SMTP, le compte et le mot de passe de votre fournisseur. Un essai part aussitôt : vérifiez qu'il arrive, aussi dans les indésirables. Ensuite, un courriel part chaque fois que la sauvegarde de la nuit échoue, sur le serveur ou chez OVH.
 
-Pour revenir vous-même à la version d'avant :
+## 5. Mettre à jour, revenir
 
-```
-sudo /usr/local/lib/servercockpit/installer.sh --retour
-```
+`bin/deployer-construire` sur votre poste, puis la commande affichée, sur le serveur. Une sauvegarde est faite avant. Si la nouvelle version répond mal, l'ancienne est remise toute seule, avec sa base.
 
-Si la mise à jour avait changé la base, ce qui a été écrit depuis ne sera plus visible. Le script le dit et demande votre accord.
+Pour revenir vous-même : `sudo servercockpit-retour`. Si la mise à jour avait changé la base, ce qui a été écrit depuis ne sera plus visible : le script le dit avant.
 
-Ces scripts n'effacent jamais une base : l'ancienne reste à côté, sous un nom comme `servercockpit_avant_DATE` ou `servercockpit_abandonnee_DATE`. Quand tout va bien depuis quelques semaines, vous pouvez effacer ces deux sortes de bases, jamais `servercockpit` : la liste et la commande sont dans « Tout effacer ».
+Une ancienne base n'est jamais effacée : elle reste à côté, sous un nom comme `servercockpit_avant_DATE` ou `servercockpit_abandonnee_DATE`. Après quelques semaines, vous pouvez effacer ces deux sortes de bases, comme dans « Tout effacer ».
 
 ## 6. Sauvegardes
 
-Chaque nuit, et avant chaque mise à jour, dans `/var/backups/servercockpit`. Les 14 plus récentes sont gardées, chiffrées.
+| Sorte | Sur le serveur, `/var/backups/servercockpit` | Chez OVH |
+|---|---|---|
+| Chaque nuit | les 14 dernières | 30 jours |
+| Avant une mise à jour, un retour ou un retrait | les 5 dernières | 30 jours |
+| À la main : `sudo /usr/local/lib/servercockpit/sauvegarder.sh` | les 5 dernières | 30 jours |
 
-**Elles restent sur le serveur : elles ne protègent pas d'une panne de celui-ci.** Copiez-les ailleurs de temps en temps.
+Chaque sorte est comptée à part. Seul le fichier déjà chiffré part chez OVH. Si OVH ne répond pas, la copie part la fois suivante.
 
-Pour restaurer :
+Pour restaurer, choisissez une copie, sur le serveur ou chez OVH :
 
 ```
 sudo ls /var/backups/servercockpit
-sudo /usr/local/lib/servercockpit/restaurer.sh /var/backups/servercockpit/base-DATE.dump.age
+sudo /usr/local/lib/servercockpit/restaurer.sh /var/backups/servercockpit/base-DATE-nuit.dump.age
+
+sudo /usr/local/lib/servercockpit/restaurer.sh --ovh
+sudo /usr/local/lib/servercockpit/restaurer.sh --ovh base-DATE-nuit.dump.age
 ```
 
-Collez la ligne `AGE-SECRET-KEY-1...` du fichier créé à l'étape 1. Vous devez voir deux lignes, `en service` et `restaurée`, avec le nombre de comptes et de sites. À ce stade, rien n'a changé. Si la copie est la bonne :
+Collez la ligne `AGE-SECRET-KEY-1...` de votre gestionnaire. La copie est ouverte à part : rien ne change encore. Comparez les deux lignes `en service` et `restaurée`, puis, si c'est la bonne :
 
 ```
 sudo /usr/local/lib/servercockpit/restaurer.sh --remplacer
 ```
 
-L'ancienne base est gardée à côté. Faites un essai de restauration, sans la seconde commande, tous les trois mois.
+Serveur perdu : installez ServerCockpit sur un nouveau, réglez OVH, puis restaurez avec `--ovh`. Faites un essai, sans la dernière commande, tous les trois mois.
 
-## 7. Désinstaller
+## 7. Au quotidien
+
+| Besoin | Commande |
+|---|---|
+| Ajouter un appareil | `sudo /usr/local/lib/servercockpit/installer-vpn.sh ajouter-appareil telephone CLE-PUBLIQUE` |
+| Retirer un appareil perdu | `sudo /usr/local/lib/servercockpit/installer-vpn.sh retirer-appareil telephone` |
+| Créer un compte administrateur | `sudo /usr/local/lib/servercockpit/installer.sh --administrateur` |
+| Choisir les services surveillés | `sudo nano /etc/servercockpit/services.list` |
+| Les pages tournent-elles ? | `systemctl status servercockpit-web` |
+| Quelles erreurs ? | `sudo journalctl -t servercockpit -n 30` |
+| Quelle version ? | `readlink /opt/servercockpit/current` |
+
+## 8. Désinstaller
 
 Connectez-vous par l'adresse publique du serveur, pas par le VPN.
 
@@ -203,49 +186,23 @@ Gardés : les bases, les sauvegardes et les réglages. Une nouvelle installation
 
 ### Tout effacer
 
-Après la désinstallation seulement. **Rien de tout cela ne se récupère.** D'abord, la liste des bases de ServerCockpit :
+Après la désinstallation seulement. **Rien de tout cela ne se récupère.** D'abord, la liste des bases :
 
 ```
 sudo -u postgres psql -Atc "SELECT datname FROM pg_database WHERE datname ~ '^servercockpit(_|$)'"
 ```
 
-Pour chaque nom affiché, et aucun autre :
-
-```
-sudo -u postgres dropdb NOM
-```
-
-Puis les comptes, les réglages, les clés et les sauvegardes :
+Pour chaque nom affiché, et aucun autre : `sudo -u postgres dropdb NOM`. Puis :
 
 ```
 sudo -u postgres dropuser servercockpit
 sudo -u postgres dropuser servercockpit_migration
 sudo userdel servercockpit_migration
 sudo userdel servercockpit
-sudo rm -rf /etc/servercockpit /usr/local/lib/servercockpit /var/backups/servercockpit /var/lib/servercockpit-installation
+sudo rm -rf /etc/servercockpit /usr/local/lib/servercockpit /var/backups/servercockpit /var/lib/servercockpit-installation /root/servercockpit-installation
 sudo rm -f /etc/wireguard/servercockpit0.cle
 ```
 
-Supprimez aussi l'entrée A et la clé chez OVH. Les paquets Debian restent : une autre application s'en sert peut-être.
+Chez OVH, supprimez l'entrée A, la clé du domaine, l'espace et son utilisateur. Les paquets Debian restent : une autre application s'en sert peut-être.
 
-## 8. En cas de doute
-
-| Question | Commande |
-|---|---|
-| Les pages tournent-elles ? | `systemctl status servercockpit-web` |
-| Quelles erreurs ? | `sudo journalctl -t servercockpit -n 30` |
-| Les tâches régulières passent-elles ? | `systemctl list-timers 'servercockpit*'` |
-| Le VPN est-il en marche ? | `sudo wg show servercockpit0` |
-| Quelle version ? | `readlink /opt/servercockpit/current` |
-
-## 9. Essai dans une machine jetable
-
-Réservé au développement. Le fichier `/etc/servercockpit/essai` remplace OVH et Let's Encrypt par de faux services :
-
-```
-ESSAI_OVH=http://127.0.0.1:8066
-ESSAI_ACME=https://127.0.0.1:14000/dir
-ESSAI_DNS=127.0.0.1:8053
-```
-
-Sur un vrai serveur, ce fichier ne doit pas exister : le certificat ne serait accepté par aucun navigateur.
+Réservé au développement : le fichier `/etc/servercockpit/essai` remplace OVH et Let's Encrypt par de faux services. Il ne doit pas exister sur un vrai serveur.

@@ -2,15 +2,15 @@
 
 ## État
 
-- Lots 0 à 6, PostgreSQL, Incus et design : relus et fusionnés dans `develop`. Rien n'est installé sur un serveur.
-- Lot 7, étape 3, terminé sur `feature/mise-en-ligne`, à relire. Scripts essayés dans une Debian 13 jetable, jamais sur un vrai serveur.
+- Lots 0 à 7, design et mise en ligne : relus et fusionnés dans `develop`. Rien n'est installé sur un serveur.
+- « Mêmes gestes », terminé sur `feature/memes-gestes`, à relire : envoi par `bin/deployer-construire`, installation guidée, mise à jour et retour en une commande, copies chez OVH, courriel en cas d'échec. Essayé dans une Debian 13 jetable, jamais sur un vrai serveur ni chez le vrai OVH.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-1. Relire `docs/prive/rapports/lot-7.md`, puis les décisions D48 à D60.
-2. Fusionner `feature/mise-en-ligne` dans `develop`, puis dans `main` (D10), et étiqueter `v1.0.0`.
-3. Suivre `docs/INSTALLATION.md` sur le serveur, en commençant par `sudo ./installer.sh --verifier`.
+1. Relire `docs/prive/rapports/memes-gestes.md`, puis les décisions D61 à D71.
+2. Fusionner `feature/memes-gestes` dans `develop`, puis `develop` dans `main` (D10) : `bin/deployer-construire` envoie `main`.
+3. Suivre `docs/INSTALLATION.md`, à partir de « 1. Préparer, sur votre poste ».
 
 ## Décisions
 
@@ -77,6 +77,17 @@
 | D58 | Une archive plus ancienne que la base est refusée ; on revient avec `--retour` | L'ancien programme ne connaît pas la nouvelle base | Prise | 7 |
 | D59 | En ligne, les erreurs vont au journal du système, sans les messages sur le cache | php-fpm jetait les erreurs ; le cache est en lecture seule, ne pas pouvoir y écrire est normal | Prise | 7 |
 | D60 | Si Incus est installé mais ne répond pas en 10 secondes, l'installation s'arrête avant tout changement | Un de ses réseaux pourrait être repris par le VPN | Prise | 7 |
+| D61 | L'archive s'appelle `servercockpit-DATE-HEURE-COMMIT`, sans numéro à choisir, et part de `main` par défaut | Mêmes noms que Duveo et SyndicFacile | Prise | Gestes |
+| D62 | Une archive s'ouvre dans `/root/servercockpit-installation`, et c'est la copie de root qui est vérifiée | Un autre compte ne peut pas la changer entre la vérification et l'ouverture | Prise | Gestes |
+| D63 | Les nouvelles commandes appellent `installer.sh`, qui garde tous ses contrôles. Un seul « oui », qui montre aussi l'explication sur PHP | Une seule question bien lue vaut mieux que deux | Prise | Gestes |
+| D64 | Le retour demande toujours « oui », même quand la base n'a pas changé | La commande est courte, donc facile à lancer par erreur | Prise | Gestes |
+| D65 | Copies chez OVH gardées 30 jours. Le ménage ne passe qu'après un envoi réussi | Durée de SyndicFacile ; une panne ne vide jamais l'espace | Prise | Gestes |
+| D66 | Chaque copie envoyée est relue en entier, pas seulement mesurée | Une copie abîmée peut avoir la bonne taille | Prise | Gestes |
+| D67 | L'espace s'appelle `servercockpit...`, et une clé qui ouvre un autre espace est refusée | Ne jamais mélanger deux applications | Prise | Gestes |
+| D68 | Un envoi raté n'arrête ni une mise à jour ni un retour. Il fait échouer la sauvegarde de nuit, donc part un courriel | La copie locale suffit pour revenir ; l'envoi reprend la fois suivante | Prise | Gestes |
+| D69 | Sur le serveur : 14 copies des nuits, 5 d'avant un changement, 5 à la main, comptées à part | Plusieurs mises à jour effaçaient les copies des nuits | Prise | Gestes |
+| D70 | Le courriel part par une commande Symfony, lancée par `OnFailure=`, sous un compte jetable. Les pages ne voient jamais son mot de passe. Six essais, un toutes les dix minutes | Même moyen que SyndicFacile ; une panne du réseau bloque aussi le courriel | Prise | Gestes |
+| D71 | Nouveau paquet sur le serveur : `rclone`, celui de Debian | Déjà utilisé par les deux autres applications | Prise | Gestes |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
@@ -96,3 +107,4 @@
 - 1er janvier 2027, design : accueil avec la machine en 3D, autres pages sobres dans le même style, menu en bas. Contrôlé dans Chrome en mode production à 360, 768, 1280 et 1920 pixels, sans essai sur un vrai téléphone.
 - 1er janvier 2027, lot 7, retouches : nom court des services, « Conteneur Incus » ou « Conteneur Docker », titres de colonnes entiers.
 - 1er janvier 2027, lot 7, étape 3 (1.0.0) : installation, mise à jour, retour, coupures, restauration et désinstallation essayés dans une Debian 13 jetable, avec deux fausses applications voisines interrogées sans arrêt. Aucune demande perdue, SSH jamais coupé. `docs/INSTALLATION.md` suivi mot pour mot.
+- 1er janvier 2027, mêmes gestes : envoi, installation guidée, mise à jour, retour, copies chez OVH et courriel. Essayé avec un faux OVH et un faux fournisseur de courriel : mauvaise clé, espace plein, envoi coupé, copie abîmée, OVH muet ou absent, arrêt à chaque question. Deux défauts du lot 7 trouvés et corrigés : le retrait du seul appareil du VPN, et une coupure en toute fin de mise à jour.

@@ -13,6 +13,7 @@ CODE=/opt/servercockpit
 DONNEES=/var/lib/servercockpit-app
 OUTILS=/usr/local/lib/servercockpit
 COPIES=/var/backups/servercockpit
+ETAT=/var/lib/servercockpit-installation
 ICI=$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd -P)
 # Nom du compte système, du compte PostgreSQL et de la base.
 APP=servercockpit
@@ -26,18 +27,28 @@ erreur() { trap - ERR; printf 'ARRÊT : %s\n' "$*" >&2; exit 1; }
 # La commande n'est pas affichée : on ne sait jamais ce qu'elle contient.
 trap 'erreur "une commande a échoué ($(basename "${BASH_SOURCE[0]}"), ligne $LINENO). Rien de plus n'"'"'a été fait."' ERR
 
+# Les deux réglages qui peuvent attendre. Tant qu'ils manquent, chaque script le dit.
+SANS_RAPPEL=${SERVERCOCKPIT_VERROU:-}
+rappeler_reglages() {
+    [ -f "$REGLAGES/rclone.conf" ] || dire '  RAPPEL : les sauvegardes restent sur ce serveur. Une panne les perdrait. Pour les copier chez OVH : sudo servercockpit-reglages ovh'
+    [ -f "$REGLAGES/courriel.env" ] || dire '  RAPPEL : aucun courriel ne part si une sauvegarde échoue. Pour le régler : sudo servercockpit-reglages courriel'
+}
+
 TRAVAIL=''
+# Durée d'attente, en secondes, si un autre script est en cours.
+ATTENTE=0
 preparer_script() {
     [ "$(id -u)" = 0 ] || erreur 'ce script se lance en root (avec sudo).'
     # shellcheck disable=SC1091
     [ "$(. /etc/os-release && echo "$ID$VERSION_ID")" = debian13 ] || erreur 'prévu pour Debian 13 seulement.'
     TRAVAIL=$(mktemp -d)
     trap 'rm -rf "$TRAVAIL"' EXIT
+    [ -n "$SANS_RAPPEL" ] || rappeler_reglages
     [ "$VERIFIER" = 0 ] || { dire 'Mode « --verifier » : rien n'"'"'est changé.'; return 0; }
     # Un seul de ces scripts à la fois. Le verrou reste à celui qui a lancé les autres.
     if [ -z "${SERVERCOCKPIT_VERROU:-}" ]; then
         exec 9>/run/lock/servercockpit.lock
-        flock -n 9 || erreur 'un autre script de ServerCockpit est en cours.'
+        flock -w "$ATTENTE" 9 || erreur 'un autre script de ServerCockpit est en cours.'
         export SERVERCOCKPIT_VERROU=1
     fi
 }
@@ -67,7 +78,7 @@ demander_accord() {
 # Lit un réglage sans exécuter le fichier.
 reglage() {
     local fichier=$REGLAGES/installation.conf
-    [ -f "$fichier" ] || erreur "$fichier manque. Partez de server/installation.example.conf."
+    [ -f "$fichier" ] || erreur "$fichier manque. Il est créé par la première installation : voir docs/INSTALLATION.md."
     sed -n "s/^$1=//p" "$fichier" | tail -n 1
 }
 
@@ -243,6 +254,46 @@ remplacer_base() {
     donner_droits "$APP"
 }
 
+# --- Sauvegardes ------------------------------------------------------------------------------------------------
+
+# Avant un changement. Seule la copie locale est indispensable : un envoi raté (code 3) est dit, sans rien bloquer.
+sauvegarder_avant() {
+    local code=0
+    bash "$1/sauvegarder.sh" --avant || code=$?
+    case "$code" in
+        0) ;;
+        3) dire '  La copie sur ce serveur est faite : la suite continue. L'"'"'envoi sera repris à la prochaine sauvegarde.' ;;
+        *) erreur 'la sauvegarde a échoué : rien n'"'"'est changé sans elle.' ;;
+    esac
+}
+
+# L'espace d'OVH s'appelle « copies: » dans rclone.conf. Les clés sont lues dans ce fichier : jamais dans une commande.
+DISTANT=copies:
+RCLONE_FICHIER=$REGLAGES/rclone.conf
+rcl() {
+    HOME=$TRAVAIL rclone --config "$RCLONE_FICHIER" --retries 2 --low-level-retries 2 --contimeout 10s --timeout 30s \
+        --log-level ERROR --stats 0 "$@" 2>>"$TRAVAIL/rclone"
+}
+
+# La raison d'un échec, en français. Le texte de rclone n'est montré que s'il est inconnu et ne contient aucune clé.
+raison_rclone() {
+    local texte
+    texte=$(tail -n 20 "$TRAVAIL/rclone" 2>/dev/null) || true
+    if grep -qiE 'QuotaExceeded|InsufficientStorage|status code: 507|no space left|StorageFull' <<<"$texte"; then
+        echo 'l'"'"'espace est plein'
+    elif grep -qiE 'SignatureDoesNotMatch|InvalidAccessKeyId|AccessDenied|Forbidden|status code: 40[13]' <<<"$texte"; then
+        echo 'OVH refuse la clé, ou cette clé n'"'"'a pas le droit d'"'"'utiliser cet espace'
+    elif grep -qiE 'NoSuchBucket|directory not found|status code: 404' <<<"$texte"; then
+        echo 'l'"'"'espace est introuvable : vérifiez son nom et sa région'
+    elif grep -qiE 'dial tcp|lookup|timeout|deadline|connection|unreachable|no such host|EOF|x509|tls|status code: 5' <<<"$texte"; then
+        echo 'OVH ne répond pas'
+    elif [ -n "$texte" ] && ! grep -qFf <(sed -n 's/^\(access_key_id\|secret_access_key\) = //p' "$RCLONE_FICHIER") <<<"$texte"; then
+        echo "réponse inattendue : $(tail -n 1 <<<"$texte" | cut -c 1-200)"
+    else
+        echo 'réponse inattendue'
+    fi
+}
+
 # --- Application ------------------------------------------------------------------------------------------------
 
 # console COMPTE VERSION BASE arguments... : aucune variable de root n'est transmise.
@@ -280,6 +331,16 @@ reprise_application() {
     for u in servercockpit-sites servercockpit-purge servercockpit-sauvegarde; do
         if systemctl is-enabled -q "$u.timer" 2>/dev/null; then systemctl start "$u.timer"; fi
     done
+}
+
+# Ce que ces scripts ne peuvent pas faire seuls.
+resumer_reste() {
+    local dns
+    dns=$(getent ahostsv4 "$DOMAINE" | awk 'NR == 1 { print $1 }') || true
+    [ "$dns" = "$VPN_ADRESSE" ] || dire "  À FAIRE chez OVH : une entrée A pour $DOMAINE, vers $VPN_ADRESSE. Aujourd'hui : ${dns:-aucune}."
+    grep -qs '^[^#]' "$REGLAGES/vpn-appareils" || dire "  À FAIRE : ajouter votre appareil au VPN avec sudo $OUTILS/installer-vpn.sh ajouter-appareil NOM CLE"
+    [ "$(pg -d "$APP" -c 'SELECT count(*) FROM "user"')" != 0 ] || dire "  À FAIRE : créer votre compte avec sudo $OUTILS/installer.sh --administrateur"
+    rappeler_reglages
 }
 
 # Une vraie visite, par nginx, HTTPS et le VPN, puis la base avec les droits de l'application.
