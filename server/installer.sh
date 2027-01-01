@@ -19,21 +19,23 @@ case "${1:-}" in
     *) erreur "option inconnue : $1. Voir l'en-tête de ce script." ;;
 esac
 VERSIONS=$CODE/versions
-ETAT=/var/lib/servercockpit-installation
 SECRETS=$REGLAGES/app.env
 RACINE=/var/lib/servercockpit-racine
 LIEN_NGINX=/etc/nginx/sites-enabled/servercockpit.conf
 PREPAREE=${APP}_nouvelle
 EXTENSIONS=(php8.4-pgsql php8.4-intl php8.4-mbstring php8.4-xml)
-NOM_ARCHIVE='servercockpit-([0-9]+\.[0-9]+\.[0-9]+-[0-9]{8}-[0-9a-f]{7,12})'
+PAQUETS=(php8.4-cli php8.4-fpm "${EXTENSIONS[@]}" age rclone acl curl openssl)
+NOM_ARCHIVE='servercockpit-([0-9]{8}-[0-9]{6}-[0-9a-f]{12})'
 
 # --- Contrôles, avant le premier changement ---------------------------------------------------------------------
+
+commande_coupee() { echo "sudo servercockpit-mise-a-jour ~/servercockpit-$(lire_etat en-cours CIBLE).tar.gz"; }
 
 trouver_archive() {
     local dossier racine
     racine=$(dirname "$ICI")
     dossier=$(dirname "$racine")
-    [[ $(basename "$racine") =~ ^$NOM_ARCHIVE$ ]] || erreur 'ce script se lance depuis le dossier de l'"'"'archive, par exemple /root/servercockpit-1.0.0-…/server.'
+    [[ $(basename "$racine") =~ ^$NOM_ARCHIVE$ ]] || erreur 'ce script se lance depuis le dossier de l'"'"'archive, par exemple /root/servercockpit-installation/servercockpit-…/server.'
     VERSION=${BASH_REMATCH[1]}
     ARCHIVE=$dossier/servercockpit-$VERSION.tar.gz
     [ -f "$ARCHIVE" ] && [ -f "$ARCHIVE.sha256" ] || erreur "l'archive ou son empreinte manque : $ARCHIVE et $ARCHIVE.sha256."
@@ -58,7 +60,7 @@ controler_serveur() {
     fi
     if base_existe "$APP"; then base_a_nous "$APP" || erreur "une base « $APP » existe déjà et n'a pas été créée par ces scripts."; fi
     if [ -f "$ETAT/en-cours" ] && [ "$(lire_etat en-cours CIBLE)" != "$VERSION" ]; then
-        erreur "l'installation de la version $(lire_etat en-cours CIBLE) a été coupée. Relancez d'abord son installer.sh."
+        erreur "l'installation de la version $(lire_etat en-cours CIBLE) a été coupée. Terminez-la d'abord : $(commande_coupee)"
     fi
     dire '  nginx, PostgreSQL 17 et la place libre : corrects'
 }
@@ -77,6 +79,8 @@ demander_pour_php() {
 F
     if [ "$VERIFIER" = 1 ]; then
         dire '  demanderait : votre accord, avant tout changement'
+    elif [ -n "${SERVERCOCKPIT_GUIDE:-}" ]; then
+        dire '  Votre accord vient d'"'"'être donné, avec cette explication.'
     else
         demander_accord 'Ajouter ces extensions, sans redémarrer php8.4-fpm ?'
     fi
@@ -205,14 +209,21 @@ preparer_version() {
     dire "  fait : version $VERSION dans $CIBLE"
 }
 
+commande() { # nom, script, option éventuelle
+    printf '#!/bin/sh\n# %s.\nexec /bin/bash %s "$@"\n' "$MARQUE" "$OUTILS/$2${3:+ $3}" | poser "/usr/local/sbin/$1" 755 root:root
+}
+
 # Tout ce qui vit hors du dossier de la version. Refait à l'identique pour revenir en arrière.
 poser_systeme() { # $1 : dossier server/ de la version
     local source=$1 f nginx
     nginx=$(awk '$1 == "user" { sub(/;.*/, "", $2); print $2; exit }' /etc/nginx/nginx.conf)
     [[ $nginx =~ ^[a-z_][a-z0-9_-]*$ ]] || erreur 'le compte de nginx est introuvable dans /etc/nginx/nginx.conf.'
-    for f in commun installer installer-vpn certificat sauvegarder restaurer desinstaller service-status; do
+    for f in commun installer installer-vpn certificat sauvegarder restaurer reglages ouvrir desinstaller service-status; do
         poser "$OUTILS/$f.sh" 755 root:root <"$source/$f.sh"
     done
+    commande servercockpit-mise-a-jour ouvrir.sh
+    commande servercockpit-retour installer.sh --retour
+    commande servercockpit-reglages reglages.sh
     poser "$REGLAGES/php.ini" 644 root:root <"$source/php.ini"
     sed "s/@NGINX@/$nginx/" "$source/php-fpm.conf" | poser "$REGLAGES/php-fpm.conf" 644 root:root
     for f in "$source"/systemd/*; do poser "/etc/systemd/system/$(basename "$f")" 644 root:root <"$f"; done
@@ -406,7 +417,7 @@ installer() {
         bash "$ICI/installer-vpn.sh" --verifier
         bash "$ICI/certificat.sh" --verifier
         titre 'Programmes'
-        installer_paquets php8.4-cli php8.4-fpm "${EXTENSIONS[@]}" age acl curl openssl
+        installer_paquets "${PAQUETS[@]}"
         if [ -f "$REGLAGES/vpn.conf" ]; then
             lire_vpn
             titre 'Fichiers'
@@ -420,7 +431,7 @@ installer() {
     lire_vpn
 
     titre 'Programmes'
-    installer_paquets php8.4-cli php8.4-fpm "${EXTENSIONS[@]}" age acl curl openssl
+    installer_paquets "${PAQUETS[@]}"
     php-fpm8.4 -t 2>"$TRAVAIL/fpm" || { cat "$TRAVAIL/fpm" >&2; erreur 'php8.4-fpm refuserait de démarrer avec ces extensions. Il tourne encore : ne le redémarrez pas avant d'"'"'avoir réparé.'; }
     comparer_voisins
 
@@ -434,7 +445,7 @@ installer() {
     titre 'Version'
     ANCIENNE=$(version_actuelle)
     preparer_version
-    if [ -n "$ANCIENNE" ] && [ "$ANCIENNE" != "$VERSION" ]; then bash "$CIBLE/server/sauvegarder.sh"; fi
+    if [ -n "$ANCIENNE" ] && [ "$ANCIENNE" != "$VERSION" ]; then sauvegarder_avant "$CIBLE/server"; fi
     poser_systeme "$CIBLE/server"
     ecrire_liste
     base_existe "$APP" || agir "base $APP" creer_base "$APP"
@@ -455,7 +466,7 @@ installer() {
     for u in "${MINUTEURS[@]}"; do systemctl enable -q --now "$u.timer"; done
     dire '  fait : tâches régulières en marche'
     ranger_versions
-    if [ -z "$(find "$COPIES" -name 'base-*.dump.age' 2>/dev/null)" ]; then bash "$OUTILS/sauvegarder.sh"; fi
+    if [ -z "$(find "$COPIES" -name 'base-*.dump.age' 2>/dev/null)" ]; then sauvegarder_avant "$OUTILS"; fi
 
     titre 'Autres applications'
     comparer_voisins
@@ -463,13 +474,10 @@ installer() {
 }
 
 resumer() {
-    local dns
     titre 'Résultat'
     dire "  ServerCockpit $VERSION répond à https://$DOMAINE, par le VPN seulement."
-    dns=$(getent ahostsv4 "$DOMAINE" | awk 'NR == 1 { print $1 }') || true
-    [ "$dns" = "$VPN_ADRESSE" ] || dire "  À FAIRE chez OVH : une entrée A pour $DOMAINE, vers $VPN_ADRESSE. Aujourd'hui : ${dns:-aucune}."
-    grep -qs '^[^#]' "$REGLAGES/vpn-appareils" || dire "  À FAIRE : ajouter votre appareil au VPN avec $OUTILS/installer-vpn.sh ajouter-appareil NOM CLE"
-    [ "$(pg -d "$APP" -c 'SELECT count(*) FROM "user"')" != 0 ] || dire "  À FAIRE : créer votre compte avec $OUTILS/installer.sh --administrateur"
+    # Le guide le dira lui-même, après ses questions.
+    [ -n "${SERVERCOCKPIT_GUIDE:-}" ] || resumer_reste
 }
 
 revenir() {
@@ -479,7 +487,7 @@ revenir() {
     lire_vpn
     lire_postgres
     voisins >"$TRAVAIL/voisins"
-    [ ! -f "$ETAT/en-cours" ] || erreur "l'installation de la version $(lire_etat en-cours CIBLE) a été coupée. Relancez d'abord son installer.sh."
+    [ ! -f "$ETAT/en-cours" ] || erreur "l'installation de la version $(lire_etat en-cours CIBLE) a été coupée. Terminez-la d'abord : $(commande_coupee)"
     [ -f "$ETAT/precedente" ] && [ -n "$(lire_etat precedente ANCIENNE)" ] || erreur 'aucune version précédente. Rien n'"'"'a été changé.'
     ANCIENNE=$(lire_etat precedente ANCIENNE)
     base=$(lire_etat precedente BASE)
@@ -489,9 +497,9 @@ revenir() {
     if [ -n "$base" ] && base_existe "$base"; then
         dire "  La mise à jour avait changé la base. Le retour remet celle d'avant : ce qui a été écrit depuis ne sera plus visible."
         dire '  Rien n'"'"'est effacé : la base actuelle est sauvegardée et gardée à côté.'
-        demander_accord 'Revenir quand même ?'
     fi
-    bash "$OUTILS/sauvegarder.sh"
+    demander_accord 'Revenir ?'
+    sauvegarder_avant "$OUTILS"
     # Sans « || » : il empêcherait le script de s'arrêter à la première erreur.
     remettre "$ANCIENNE" "$base"
     rm -f "$ETAT/precedente"

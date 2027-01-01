@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Construit l'archive d'une version de ServerCockpit sur votre poste, puis l'envoie au serveur.
+#
+#   bin/deployer-construire                 archive de la branche main, envoyée à $SERVERCOCKPIT_SERVEUR
+#   bin/deployer-construire --ref <ref>     archive d'une autre référence Git (branche, étiquette, commit)
+#   bin/deployer-construire --sans-envoi    archive construite dans var/deploiement/, sans envoi
+#
+# Part d'un commit, pas des fichiers en cours : aucun réglage local ne peut entrer dans l'archive.
+# N'installe rien : à la fin, affiche la seule commande à coller sur le serveur.
+set -Eeuo pipefail
+umask 022
+cd "$(dirname "$0")/.."
+
+erreur() { printf 'ARRÊT : %s\n' "$*" >&2; exit 1; }
+ref=main
+envoi=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ref) ref=${2:?--ref attend une référence Git}; shift 2 ;;
+        --sans-envoi) envoi=0; shift ;;
+        -h | --help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) erreur "option inconnue : $1 (voir bin/deployer-construire --help)." ;;
+    esac
+done
+serveur=${SERVERCOCKPIT_SERVEUR:-}
+if [ "$envoi" = 1 ]; then
+    [ -n "$serveur" ] || erreur 'SERVERCOCKPIT_SERVEUR est absent. Par exemple : export SERVERCOCKPIT_SERVEUR=vous@192.0.2.10 ; ou bien ajoutez --sans-envoi.'
+    [[ $serveur =~ ^[A-Za-z0-9_][A-Za-z0-9._@-]*$ ]] || erreur 'SERVERCOCKPIT_SERVEUR est mal écrit.'
+fi
+
+commit=$(git rev-parse --verify -q --short=12 "$ref^{commit}") || erreur "« $ref » n'existe pas dans ce dépôt."
+git cat-file -e "$commit:server/deployer.sh" 2>/dev/null || erreur "« $ref » ne contient pas encore ces scripts. Indiquez une autre référence avec --ref."
+# La date et le numéro du commit : on sait toujours de quel code vient une version installée.
+nom=servercockpit-$(date -u +%Y%m%d-%H%M%S)-$commit
+sortie=$PWD/var/deploiement
+temporaire=$(mktemp -d)
+trap 'rm -rf "$temporaire"' EXIT
+dossier=$temporaire/$nom
+echo "Version $nom (référence $ref)"
+git archive --prefix="$nom/" "$commit" | tar -x -C "$temporaire"
+
+echo 'Dépendances et fichiers de la page...'
+# Les mêmes outils que le développement, dans un conteneur jetable.
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$dossier:/app" -w /app servercockpit-app sh -euc '
+    APP_ENV=prod APP_DEBUG=0 composer install --no-dev --no-scripts --no-interaction --classmap-authoritative -q
+    npm ci --silent --no-audit --no-fund
+    npm run build >/tmp/build.log 2>&1 || { tail -n 20 /tmp/build.log; exit 1; }
+'
+(
+    cd "$dossier"
+    # Le serveur ne reçoit que ce qui sert à fonctionner.
+    rm -rf node_modules tests docs docker assets .github .githooks compose.yaml package.json package-lock.json bin/deployer-construire \
+        webpack.config.js phpunit.dist.xml phpstan.dist.neon phpstan-baseline.neon .php-cs-fixer.dist.php .env.test .env.dev CLAUDE.md var
+    for fichier in vendor/autoload_runtime.php public/build/entrypoints.json public/build/manifest.json bin/console server/installer.sh server/deployer.sh; do
+        [ -s "$fichier" ] || erreur "$fichier manque dans l'archive."
+    done
+    [ ! -d vendor/phpunit ] || erreur 'des outils de développement sont dans l'"'"'archive.'
+    [ -z "$(find . -name '.env*.local')" ] || erreur 'un réglage local est dans l'"'"'archive.'
+    echo "${nom#servercockpit-}" >VERSION
+)
+mkdir -p "$sortie"
+tar -C "$temporaire" --owner=0 --group=0 --numeric-owner --sort=name -czf "$temporaire/$nom.tar.gz" "$nom"
+(cd "$temporaire" && sha256sum "$nom.tar.gz" >"$nom.tar.gz.sha256")
+mv "$temporaire/$nom.tar.gz" "$temporaire/$nom.tar.gz.sha256" "$sortie/"
+echo "Archive : $sortie/$nom.tar.gz ($(du -h "$sortie/$nom.tar.gz" | cut -f1))"
+[ "$envoi" = 1 ] || exit 0
+
+echo 'Envoi...'
+# L'empreinte part en dernier : sans elle, le serveur refuse une archive coupée en route.
+scp -q "$sortie/$nom.tar.gz" "$sortie/$nom.tar.gz.sha256" "$serveur:" || erreur 'l'"'"'envoi a été coupé. Rien n'"'"'est installé. Relancez la même commande.'
+installe=0
+ssh "$serveur" 'test -x /usr/local/sbin/servercockpit-mise-a-jour' || installe=$?
+case "$installe" in
+    0) commande="sudo servercockpit-mise-a-jour ~/$nom.tar.gz" ;;
+    1)
+        # Première fois : le serveur n'a encore aucune de nos commandes.
+        cp "$dossier/server/ouvrir.sh" "$temporaire/servercockpit-premiere-installation.sh"
+        scp -q "$temporaire/servercockpit-premiere-installation.sh" "$serveur:" || erreur 'l'"'"'envoi a été coupé. Rien n'"'"'est installé. Relancez la même commande.'
+        commande="sudo bash ~/servercockpit-premiere-installation.sh ~/$nom.tar.gz"
+        ;;
+    *) erreur 'l'"'"'archive est envoyée, mais le serveur ne répond plus. Relancez la même commande.' ;;
+esac
+printf '\nEnvoyée. Sur le serveur, collez :\n\n  %s\n\n' "$commande"
