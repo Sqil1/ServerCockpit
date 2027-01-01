@@ -43,6 +43,11 @@ final class ServiceStatusReaderTest extends TestCase
         );
     }
 
+    public function testTheKindIsNamed(): void
+    {
+        self::assertSame(['Service', 'Conteneur Docker', 'Conteneur Incus'], array_map(static fn (ServiceStatus $s): string => $s->kindLabel(), $this->read(self::content())->services));
+    }
+
     public function testOldFileNeverSaysRunning(): void
     {
         self::assertNull($this->read(self::content(['writtenAt' => self::NOW - 180]))->problem);

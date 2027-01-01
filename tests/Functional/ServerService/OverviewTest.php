@@ -32,7 +32,7 @@ final class OverviewTest extends SiteTestCase
         self::assertSame(['En échec', 'En marche', 'En marche'], $this->client->getCrawler()->filter('.state-badge')->each(static fn ($badge) => trim($badge->text())));
         self::assertSelectorTextContains('h1', 'Services et conteneurs');
         self::assertSelectorTextContains('main', 'panne.service');
-        self::assertSame(['Service', 'Service', 'Conteneur'], $this->client->getCrawler()->filter('[data-label=Type]')->each(static fn ($cell) => trim($cell->text())));
+        self::assertSame(['Service', 'Service', 'Conteneur Incus'], $this->client->getCrawler()->filter('[data-label=Type]')->each(static fn ($cell) => trim($cell->text())));
         self::assertSelectorNotExists('main form, main button');
     }
 

@@ -31,7 +31,11 @@ final class ServiceStatus
 
     public function kindLabel(): string
     {
-        return 'systemd' === $this->kind ? 'Service' : 'Conteneur';
+        return match ($this->kind) {
+            'systemd' => 'Service',
+            'docker' => 'Conteneur Docker',
+            'incus' => 'Conteneur Incus',
+        };
     }
 
     /**
