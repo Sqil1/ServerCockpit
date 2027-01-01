@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Doctrine\InstantType;
 use App\Enum\CheckFailure;
 use App\Repository\SiteCheckRepository;
 use Doctrine\DBAL\Types\Types;
@@ -27,7 +28,7 @@ class SiteCheck
     #[ORM\JoinColumn(nullable: false)]
     public readonly Site $site;
 
-    #[ORM\Column(options: ['unsigned' => true])]
+    #[ORM\Column(type: InstantType::NAME)]
     public readonly int $checkedAt;
 
     #[ORM\Column]

@@ -106,7 +106,8 @@ abstract class FunctionalTestCase extends WebTestCase
 
         self::assertStringContainsString(
             '_test',
-            (string) static::getContainer()->get('doctrine.dbal.default_connection')->getDatabase(),
+            // Lu dans les réglages : la base n'existe pas forcément encore.
+            (string) (static::getContainer()->get('doctrine.dbal.default_connection')->getParams()['dbname'] ?? ''),
             'Les tests effacent leur base : son nom doit contenir « _test ».',
         );
 
@@ -123,9 +124,6 @@ abstract class FunctionalTestCase extends WebTestCase
             $input->setInteractive(false);
             self::assertSame(0, $application->run($input, $output), $output->fetch());
         }
-
-        // MySQL valide seul après un CREATE TABLE : la connexion croit encore être dans une transaction.
-        static::getContainer()->get('doctrine.dbal.default_connection')->close();
 
         self::$databaseReady = true;
     }
@@ -147,11 +145,9 @@ abstract class FunctionalTestCase extends WebTestCase
     private function emptyTables(): void
     {
         $connection = $this->entityManager()->getConnection();
-        // Le journal et les comptes se référencent : sans contrôle, l'ordre n'importe pas.
-        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        // Dans cet ordre, aucune ligne effacée n'est encore demandée par une autre.
         foreach (['site_check', 'site', 'audit_log', 'messenger_messages', 'user'] as $table) {
             $connection->executeStatement('DELETE FROM '.$connection->quoteIdentifier($table));
         }
-        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
     }
 }

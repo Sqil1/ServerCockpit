@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[UniqueEntity(fields: ['email'], message: 'Un compte avec cet email existe déjà')]
-#[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris')]
+#[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris', repositoryMethod: 'findSameUsername')]
 class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
@@ -27,7 +27,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[Assert\Email(message: 'Veuillez saisir un email valide')]
     private ?string $email = null;
 
-    #[ORM\Column(length: 50, unique: true)]
+    // Unique sans tenir compte des majuscules ni des accents : l'index est dans la migration.
+    #[ORM\Column(length: 50)]
     #[Assert\NotBlank(message: 'Le nom d\'utilisateur ne peut pas être vide')]
     #[Assert\Length(
         min: 3,
@@ -99,9 +100,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         return $this->email;
     }
 
+    /**
+     * Toujours en minuscules : « Admin@Example.com » et « admin@example.com » sont le même compte.
+     */
     public function setEmail(string $email): static
     {
-        $this->email = $email;
+        $this->email = mb_strtolower($email, 'UTF-8');
 
         return $this;
     }

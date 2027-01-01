@@ -79,7 +79,7 @@ final class PasswordHashTest extends FunctionalTestCase
     private function giveOldHash(): string
     {
         $hash = password_hash(self::PASSWORD, \PASSWORD_BCRYPT, ['cost' => 4]);
-        $this->entityManager()->getConnection()->executeStatement('UPDATE `user` SET password = ? WHERE email = ?', [$hash, self::USER]);
+        $this->entityManager()->getConnection()->executeStatement('UPDATE "user" SET password = ? WHERE email = ?', [$hash, self::USER]);
 
         return $hash;
     }

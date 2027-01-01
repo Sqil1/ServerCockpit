@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Doctrine\InstantType;
 use App\Enum\CheckFailure;
 use App\Enum\SiteAction;
 use App\Enum\SiteState;
@@ -52,13 +53,13 @@ class Site
     private bool $isArchived = false;
 
     /** Début du suivi de cette adresse : rien n'est compté avant. */
-    #[ORM\Column(options: ['unsigned' => true])]
+    #[ORM\Column(type: InstantType::NAME)]
     private int $watchedSince;
 
-    #[ORM\Column(nullable: true, options: ['unsigned' => true])]
+    #[ORM\Column(type: InstantType::NAME, nullable: true)]
     private ?int $lastCheckedAt = null;
 
-    #[ORM\Column(nullable: true, options: ['unsigned' => true])]
+    #[ORM\Column(type: InstantType::NAME, nullable: true)]
     private ?int $lastSuccessAt = null;
 
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
@@ -73,7 +74,7 @@ class Site
     #[ORM\Column(options: ['default' => 0])]
     private int $consecutiveFailures = 0;
 
-    #[ORM\Column(nullable: true, options: ['unsigned' => true])]
+    #[ORM\Column(type: InstantType::NAME, nullable: true)]
     private ?int $certificateExpiresAt = null;
 
     public function __construct(int $now)

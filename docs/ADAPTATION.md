@@ -20,8 +20,8 @@ Ce fichier l'emporte sur les fichiers généraux de `docs/`.
 | Règle générale | Ici |
 |---|---|
 | `make qa` | `docker compose exec app composer qa`. |
-| Poste de développement | WSL. PHP, Node et MariaDB dans des conteneurs propres au projet, ouverts sur 127.0.0.1 seulement. |
-| PostgreSQL | MySQL ou MariaDB : la migration existante et le serveur l'utilisent déjà. Développement et tests sur MariaDB 10.11. |
+| Poste de développement | WSL. PHP, Node et PostgreSQL dans des conteneurs propres au projet, ouverts sur 127.0.0.1 seulement. |
+| Base de données | PostgreSQL 17, en développement, en test et en ligne (décision D32). Tri et majuscules par ICU, langue « fr ». |
 | Clair et sombre | L'interface n'a qu'un thème. Contrôle à 360 et 1280 pixels. |
 | Second code obligatoire | Pas de second code : l'application n'est accessible que par un VPN, jamais depuis Internet. L'accès demande déjà le VPN et un mot de passe. **À revoir si l'application s'ouvre à Internet.** |
 | Export et suppression par la personne | Désactivation par un administrateur, et durée de conservation du journal. |

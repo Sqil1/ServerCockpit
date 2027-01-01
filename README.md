@@ -2,7 +2,7 @@
 
 Surveille un serveur Linux personnel depuis une page web : processeur, mémoire, disque, réseau et charge. Avec comptes et journal d'audit.
 
-Symfony 7.4, PHP 8.2 ou plus, MySQL ou MariaDB, Webpack Encore.
+Symfony 7.4, PHP 8.2 ou plus, PostgreSQL 17, Webpack Encore.
 
 ## Installer pour développer
 
@@ -12,11 +12,10 @@ Il faut Git et Docker, sous Linux ou dans WSL sous Windows. PHP, Node et la base
 
    ```
    APP_SECRET=une-longue-valeur-au-hasard
-   MARIADB_DATABASE=servercockpit
-   MARIADB_USER=servercockpit
-   MARIADB_PASSWORD=un-mot-de-passe
-   MARIADB_ROOT_PASSWORD=un-autre-mot-de-passe
-   DATABASE_URL="mysql://servercockpit:un-mot-de-passe@database:3306/servercockpit?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
+   POSTGRES_DB=servercockpit
+   POSTGRES_USER=servercockpit
+   POSTGRES_PASSWORD=un-mot-de-passe
+   DATABASE_URL="postgresql://servercockpit:un-mot-de-passe@database:5432/servercockpit?serverVersion=17&charset=utf8"
    ```
 
    Pour une valeur au hasard : `openssl rand -hex 32`.
@@ -42,7 +41,7 @@ L'ordre compte : npm utilise un paquet fourni par Composer. Si votre compte Linu
 
 ### Sans Docker
 
-Installer PHP 8.2 ou plus (`intl`, `pdo_mysql`), Node 22 et MySQL ou MariaDB, puis lancer les mêmes commandes sans `docker compose exec app`. Sous Windows sans WSL, `/proc` n'existe pas : `.env` explique comment utiliser les fichiers fictifs. Cette façon de faire n'est pas contrôlée.
+Installer PHP 8.2 ou plus (`intl`, `pdo_pgsql`), Node 22 et PostgreSQL 17, puis lancer les mêmes commandes sans `docker compose exec app`. Sous Windows sans WSL, `/proc` n'existe pas : `.env` explique comment utiliser les fichiers fictifs. Cette façon de faire n'est pas contrôlée.
 
 ## Commandes utiles
 
@@ -60,11 +59,11 @@ Les tests effacent leur propre base, dans le conteneur `database_test`. Ils ne t
 
 `docker compose stop` arrête tout et garde les données.
 
-## Base créée avant les migrations
+## Passer de MariaDB à PostgreSQL
 
-À n'utiliser que si la table `audit_log` existe déjà et que `migrate` échoue pour cette raison. Sauvegarder avant.
+Pour un poste installé avant la version 0.8.0. Les données de développement ne sont pas reprises.
 
-```
-php bin/console doctrine:migrations:sync-metadata-storage
-php bin/console doctrine:migrations:version "App\Migrations\Version20260130131706" --add -n
-```
+1. Dans `.env.local`, remplacer les lignes `MARIADB_...` et `DATABASE_URL` par celles ci-dessus.
+2. `docker compose up -d --build`, puis les migrations et `app:create-admin`.
+
+L'ancienne base reste dans le volume Docker `servercockpit_database_data`. Rien ne l'efface.

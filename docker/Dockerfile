@@ -8,8 +8,8 @@ COPY --from=node:22-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_
 COPY --from=ghcr.io/gitleaks/gitleaks:v8.28.0 /usr/bin/gitleaks /usr/local/bin/gitleaks
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git unzip libicu-dev \
-    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql \
+    && apt-get install -y --no-install-recommends git unzip libicu-dev libpq-dev \
+    && docker-php-ext-install -j"$(nproc)" intl pdo_pgsql \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \

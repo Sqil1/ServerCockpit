@@ -33,21 +33,26 @@ class SiteCheckRepository extends ServiceEntityRepository
     public function availability(int $now, int $seconds): array
     {
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(<<<'SQL'
+            WITH bounds AS (
+                -- Sans type écrit, PostgreSQL ne sait pas soustraire deux paramètres.
+                SELECT CAST(:now AS BIGINT) AS now, CAST(:seconds AS BIGINT) AS seconds, CAST(:covered AS BIGINT) AS covered
+            ), covered_checks AS (
+                SELECT c.site_id, c.is_ok, c.checked_at,
+                       GREATEST(c.checked_at, b.now - b.seconds) AS from_at,
+                       LEAST(c.checked_at + b.covered, b.now, LEAD(c.checked_at) OVER (PARTITION BY c.site_id ORDER BY c.checked_at, c.id)) AS until_at
+                FROM site_check c
+                CROSS JOIN bounds b
+                WHERE c.checked_at > b.now - b.seconds - b.covered AND c.checked_at <= b.now
+            )
             SELECT s.id,
-                   LEAST(:seconds, :now - CAST(s.watched_since AS SIGNED)) AS period,
-                   COALESCE(SUM(IF(c.is_ok = 1, GREATEST(0, c.until_at - GREATEST(c.from_at, CAST(s.watched_since AS SIGNED))), 0)), 0) AS up,
-                   COALESCE(SUM(IF(c.is_ok = 0, GREATEST(0, c.until_at - GREATEST(c.from_at, CAST(s.watched_since AS SIGNED))), 0)), 0) AS down
+                   LEAST(b.seconds, b.now - s.watched_since) AS period,
+                   COALESCE(SUM(GREATEST(0, c.until_at - GREATEST(c.from_at, s.watched_since))) FILTER (WHERE c.is_ok), 0) AS up,
+                   COALESCE(SUM(GREATEST(0, c.until_at - GREATEST(c.from_at, s.watched_since))) FILTER (WHERE NOT c.is_ok), 0) AS down
             FROM site s
-            LEFT JOIN (
-                SELECT site_id, is_ok,
-                       CAST(checked_at AS SIGNED) AS checked_at,
-                       GREATEST(CAST(checked_at AS SIGNED), :now - :seconds) AS from_at,
-                       LEAST(CAST(checked_at AS SIGNED) + :covered, :now, COALESCE(LEAD(CAST(checked_at AS SIGNED)) OVER (PARTITION BY site_id ORDER BY checked_at, id), :now)) AS until_at
-                FROM site_check
-                WHERE checked_at > :now - :seconds - :covered AND checked_at <= :now
-            ) c ON c.site_id = s.id AND c.checked_at >= CAST(s.watched_since AS SIGNED)
-            GROUP BY s.id, s.watched_since
-            SQL, ['now' => $now, 'seconds' => $seconds, 'covered' => self::MAX_COVERED_SECONDS], array_fill_keys(['now', 'seconds', 'covered'], \PDO::PARAM_INT));
+            CROSS JOIN bounds b
+            LEFT JOIN covered_checks c ON c.site_id = s.id AND c.checked_at >= s.watched_since
+            GROUP BY s.id, s.watched_since, b.now, b.seconds
+            SQL, ['now' => $now, 'seconds' => $seconds, 'covered' => self::MAX_COVERED_SECONDS]);
 
         $availability = [];
         foreach ($rows as $row) {
@@ -90,7 +95,7 @@ class SiteCheckRepository extends ServiceEntityRepository
     {
         $total = 0;
         do {
-            $deleted = (int) $this->getEntityManager()->getConnection()->executeStatement('DELETE FROM site_check WHERE checked_at < ? LIMIT '.self::PURGE_BATCH, [$limit]);
+            $deleted = (int) $this->getEntityManager()->getConnection()->executeStatement('DELETE FROM site_check WHERE id IN (SELECT id FROM site_check WHERE checked_at < ? LIMIT '.self::PURGE_BATCH.')', [$limit]);
             $total += $deleted;
         } while (self::PURGE_BATCH === $deleted);
 
