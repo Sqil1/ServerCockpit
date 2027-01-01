@@ -232,7 +232,7 @@ ecrire_liste() {
         deja "$REGLAGES/services.list, gardée telle quelle"
         return 0
     fi
-    { grep '^#' "$CIBLE/server/services.example.list"; printf 'systemd nginx.service Serveur web\nsystemd postgresql@17-%s.service Base\nsystemd servercockpit-web.service ServerCockpit\n' "$PG_GRAPPE"; } >"$TRAVAIL/liste"
+    { grep '^#' "$CIBLE/server/services.example.list"; printf 'systemd nginx.service Serveur web\nsystemd postgresql@17-%s.service Base\nsystemd servercockpit-web.service Cockpit\n' "$PG_GRAPPE"; } >"$TRAVAIL/liste"
     agir "$REGLAGES/services.list" install -m 644 "$TRAVAIL/liste" "$REGLAGES/services.list"
 }
 

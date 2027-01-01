@@ -3,16 +3,14 @@
 ## État
 
 - Lots 0 à 6, PostgreSQL, Incus et design : relus et fusionnés dans `develop`. Rien n'est installé sur un serveur.
-- Lot 7, étape 3, en cours sur `feature/mise-en-ligne`, mise à jour depuis `develop` le 1er janvier 2027.
+- Lot 7, étape 3, terminé sur `feature/mise-en-ligne`, à relire. Scripts essayés dans une Debian 13 jetable, jamais sur un vrai serveur.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-1. Retouches : nom court des services, type affiché, titre « Détail » du Journal.
-2. Écrire `server/installer.sh`, puis essayer tous les scripts de `server/` dans la machine Debian jetable, avec deux fausses applications voisines.
-3. Écrire `docs/INSTALLATION.md` et le rapport du lot.
-
-Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, sur cette branche seulement.
+1. Relire `docs/prive/rapports/lot-7.md`, puis les décisions D48 à D59.
+2. Fusionner `feature/mise-en-ligne` dans `develop`, puis dans `main` (D10), et étiqueter `v1.0.0`.
+3. Suivre `docs/INSTALLATION.md` sur le serveur, en commençant par `sudo ./installer.sh --verifier`.
 
 ## Décisions
 
@@ -66,6 +64,18 @@ Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, 
 | D45 | La page d'erreur est redessinée, en français, avec son propre style. Un test compare ses valeurs à celles de l'application. Remplace D30 | Elle doit s'afficher même si les fichiers compilés manquent | Validée | Design |
 | D46 | La police Figtree est copiée dans `public/fonts`, avec sa licence, sans nouvelle dépendance | Trois fichiers qui ne changent pas ; la page d'erreur en a besoin aussi | Validée | Design |
 | D47 | Le nom français d'une page vue est choisi à l'affichage du journal. La base garde le nom technique | Les anciennes lignes deviennent lisibles sans être modifiées | Validée | Design |
+| D48 | Le fichier des services passe en version 3, avec un nom court. L'ancien format est refusé | Même règle que D37 ; rien n'est encore installé | Prise | 7 |
+| D49 | Un nom court refusé bloque toute la liste, avec le numéro de ligne | Une erreur se corrige tout de suite, et n'affiche jamais un nom à moitié lu | Prise | 7 |
+| D50 | Sur téléphone, les tiroirs passent sur une colonne quand seuls des noms courts sont trop longs | La machine reste affichée | Prise | 7 |
+| D51 | L'accord est demandé avant d'ajouter une extension PHP, et le redémarrage de php8.4-fpm est empêché pendant l'ajout | Une autre application PHP serait coupée | Prise | 7 |
+| D52 | ServerCockpit a son propre php-fpm, dans un service isolé | Il ne partage ni droits ni redémarrage avec les autres applications | Prise | 7 |
+| D53 | Une migration se fait sur une copie de la base, échangée à la fin. L'ancienne reste à côté | Le retour ne dépend pas d'une migration inverse | Prise | 7 |
+| D54 | Aucun script n'efface une base. Le propriétaire le fait à la main | Une base effacée par erreur ne revient pas | Prise | 7 |
+| D55 | La désinstallation garde bases, sauvegardes, réglages et paquets Debian | Une nouvelle installation les retrouve ; un paquet sert peut-être ailleurs | Prise | 7 |
+| D56 | nginx peut écouter l'adresse du VPN même quand elle est absente (`ip_nonlocal_bind`) | Sans cela, un VPN arrêté empêcherait nginx de démarrer, et couperait les autres applications | Prise | 7 |
+| D57 | La clé publique des sauvegardes est dans `installation.conf`. La clé privée n'est jamais sur le serveur | Un serveur volé ne permet pas de lire les copies | Prise | 7 |
+| D58 | Une archive plus ancienne que la base est refusée ; on revient avec `--retour` | L'ancien programme ne connaît pas la nouvelle base | Prise | 7 |
+| D59 | En ligne, les erreurs vont au journal du système, sans les messages sur le cache | php-fpm jetait les erreurs ; le cache est en lecture seule, ne pas pouvoir y écrire est normal | Prise | 7 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
@@ -83,3 +93,5 @@ Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, 
 - 1er janvier 2027, lot 7, étape 2 (0.9.0) : conteneurs Incus suivis comme ceux de Docker. Essayé avec un vrai Incus 6.0.4 et un vrai systemd, dans une Debian 13 jetable.
 - 1er janvier 2027, lot 7, étape 3 (1.0.0), en cours : scripts du VPN, du certificat, de sauvegarde, de restauration et d'archive, réglages nginx et php-fpm, minuteurs. Écrits, pas essayés.
 - 1er janvier 2027, design : accueil avec la machine en 3D, autres pages sobres dans le même style, menu en bas. Contrôlé dans Chrome en mode production à 360, 768, 1280 et 1920 pixels, sans essai sur un vrai téléphone.
+- 1er janvier 2027, lot 7, retouches : nom court des services, « Conteneur Incus » ou « Conteneur Docker », titres de colonnes entiers.
+- 1er janvier 2027, lot 7, étape 3 (1.0.0) : installation, mise à jour, retour, coupures, restauration et désinstallation essayés dans une Debian 13 jetable, avec deux fausses applications voisines interrogées sans arrêt. Aucune demande perdue, SSH jamais coupé. `docs/INSTALLATION.md` suivi mot pour mot.
