@@ -511,8 +511,12 @@ revenir() {
 creer_administrateur() {
     [ -t 0 ] || erreur 'à lancer dans un terminal : le mot de passe se saisit au clavier.'
     [ -L "$CODE/current" ] || erreur 'ServerCockpit n'"'"'est pas encore installé.'
+    local code=0
     runuser -u "$APP" -- env -i PATH=/usr/bin:/bin HOME=/nonexistent LC_ALL=C.UTF-8 "TERM=${TERM:-linux}" \
-        php8.4 -d error_log=syslog -d syslog.ident=servercockpit "$CODE/current/bin/console" app:create-admin
+        php8.4 "$CODE/current/bin/console" app:create-admin 2>"$TRAVAIL/console" || code=$?
+    # Les avertissements de PHP pour les développeurs ne sont pas montrés. Le reste l'est.
+    grep -v '"channel":"deprecation"' "$TRAVAIL/console" >&2 || true
+    return "$code"
 }
 
 preparer_script

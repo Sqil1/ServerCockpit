@@ -19,6 +19,8 @@ poser_question() { # texte ; la réponse va dans REPONSE
 
 noter() { # nom, valeur
     sed "s|^$1=.*|$1=$2|" "$CONF" >"$CONF.nouveau"
+    # Un fichier écrit à la main peut ne pas avoir cette ligne.
+    grep -q "^$1=" "$CONF.nouveau" || printf '%s=%s\n' "$1" "$2" >>"$CONF.nouveau"
     mv -f "$CONF.nouveau" "$CONF"
 }
 
