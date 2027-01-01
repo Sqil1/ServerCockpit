@@ -511,7 +511,7 @@ creer_administrateur() {
     [ -t 0 ] || erreur 'à lancer dans un terminal : le mot de passe se saisit au clavier.'
     [ -L "$CODE/current" ] || erreur 'ServerCockpit n'"'"'est pas encore installé.'
     runuser -u "$APP" -- env -i PATH=/usr/bin:/bin HOME=/nonexistent LC_ALL=C.UTF-8 "TERM=${TERM:-linux}" \
-        php8.4 "$CODE/current/bin/console" app:create-admin
+        php8.4 -d error_log=syslog -d syslog.ident=servercockpit "$CODE/current/bin/console" app:create-admin
 }
 
 preparer_script
