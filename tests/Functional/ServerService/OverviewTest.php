@@ -83,7 +83,7 @@ final class OverviewTest extends SiteTestCase
     public function testTooManyServicesPutTheWorstFirst(): void
     {
         $states = ['running', 'unknown', 'running', 'starting', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'stopped', 'failed'];
-        $this->writeRows(self::NOW, array_map(static fn (string $state, int $i): array => ['name' => 'service-'.$i, 'state' => $state, 'startedAt' => null, 'restarts' => 0], $states, array_keys($states)));
+        $this->writeRows(self::NOW, array_map(static fn (string $state, int $i): array => ['name' => 'service-'.$i, 'state' => $state, 'startedAt' => null, 'restarts' => 0, 'shortName' => null], $states, array_keys($states)));
         $crawler = $this->open('/dashboard/');
         $drawers = $crawler->filter('#service-list ul li')->each(static fn ($row) => $row->attr('class'));
 
@@ -117,9 +117,27 @@ final class OverviewTest extends SiteTestCase
         }
     }
 
+    public function testShortNamesAreShownAndTheExactNameStaysVisible(): void
+    {
+        $this->writeRows(self::NOW, [
+            ['name' => 'exemple@17-principal.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 0, 'shortName' => 'Base été-1'],
+            ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 0, 'shortName' => null],
+        ]);
+        $crawler = $this->open('/dashboard/');
+        self::assertSame(['Base été-1', 'panne.service'], $crawler->filter('#service-list ul [data-field=name]')->each(static fn ($name) => $name->text()));
+        self::assertSame(['Base été-1 en échec', 'panne.service en échec'], $crawler->filter('#overview [data-list] a')->each(static fn ($name) => $name->text()));
+
+        $this->open($this->url('dashboard_api_system_stats'));
+        $drawers = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR)['overview']['drawers'];
+        self::assertSame([['Base été-1', 'exemple@17-principal.service'], ['panne.service', 'panne.service']], array_map(static fn (array $d): array => [$d['name'], $d['exactName']], $drawers));
+
+        $names = $this->open($this->url('app_service_index'))->filter('[data-label=Nom]')->each(static fn ($cell) => $cell->text());
+        self::assertSame(['Base été-1 exemple@17-principal.service', 'panne.service'], $names);
+    }
+
     public function testNothingToReport(): void
     {
-        file_put_contents($this->file, json_encode(['version' => 2, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => [], 'incus' => []]));
+        file_put_contents($this->file, json_encode(['version' => 3, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => [], 'incus' => []]));
         $this->open('/dashboard/');
 
         self::assertSelectorTextContains('#overview', 'Tout va bien');
@@ -138,7 +156,7 @@ final class OverviewTest extends SiteTestCase
 
     private function writeServices(int $writtenAt): void
     {
-        $this->writeRows($writtenAt, [['name' => 'nginx.service', 'state' => 'running', 'startedAt' => self::NOW - 7200, 'restarts' => 0], ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 3]], [['name' => 'instance-fictive', 'state' => 'running', 'startedAt' => self::NOW - 60, 'restarts' => null]]);
+        $this->writeRows($writtenAt, [['name' => 'nginx.service', 'state' => 'running', 'startedAt' => self::NOW - 7200, 'restarts' => 0, 'shortName' => null], ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 3, 'shortName' => null]], [['name' => 'instance-fictive', 'state' => 'running', 'startedAt' => self::NOW - 60, 'restarts' => null, 'shortName' => null]]);
     }
 
     /**
@@ -147,6 +165,6 @@ final class OverviewTest extends SiteTestCase
      */
     private function writeRows(int $writtenAt, array $systemd, array $incus = []): void
     {
-        file_put_contents($this->file, json_encode(['version' => 2, 'writtenAt' => $writtenAt, 'systemd' => $systemd, 'docker' => [], 'incus' => $incus]));
+        file_put_contents($this->file, json_encode(['version' => 3, 'writtenAt' => $writtenAt, 'systemd' => $systemd, 'docker' => [], 'incus' => $incus]));
     }
 }

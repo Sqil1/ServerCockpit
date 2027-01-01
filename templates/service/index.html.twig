@@ -25,7 +25,7 @@
                     {% set order = {danger: 0, warning: 1, unknown: 1, ok: 2} %}
                     {% for service in report.services|sort((a, b) => order[a.state.tone] <=> order[b.state.tone]) %}
                         <tr id="{{ service.anchor }}">
-                            <td data-label="Nom"><span class="user-value">{{ service.name }}</span></td>
+                            <td data-label="Nom"><span class="user-value">{{ service.displayName }}{% if service.shortName %} <small>{{ service.name }}</small>{% endif %}</span></td>
                             <td data-label="Type">{{ service.kindLabel }}</td>
                             <td data-label="État">{{ include('components/_state.html.twig', {tone: service.state.tone, icon: service.state.icon, label: service.state.label}) }}</td>
                             <td data-label="Démarré depuis">{{ service.startedAt is null ? '-' : (now - service.startedAt)|duration }}</td>

@@ -36,11 +36,13 @@ Un service interne se suit par la page « Services et conteneurs ».
 L'application ne parle ni à Docker, ni à Incus, ni à systemd. Sur le serveur, `server/service-status.sh` écrit un fichier JSON chaque minute. L'application le lit.
 
 ```json
-{"version":2,"writtenAt":1800000000,
- "systemd":[{"name":"nginx.service","state":"running","startedAt":1799990000,"restarts":0}],
- "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4}],
- "incus":[{"name":"exemple-application","state":"running","startedAt":1799990000,"restarts":null}]}
+{"version":3,"writtenAt":1800000000,
+ "systemd":[{"name":"nginx.service","state":"running","startedAt":1799990000,"restarts":0,"shortName":"Site web"}],
+ "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4,"shortName":null}],
+ "incus":[{"name":"exemple-application","state":"running","startedAt":1799990000,"restarts":null,"shortName":null}]}
 ```
+
+Le nom court vient de la liste du serveur, après le nom exact : `systemd postgresql@17-main.service Base`. 24 lettres, chiffres, espaces ou tirets au plus, accents compris. Tout autre caractère fait refuser la liste entière, avec le numéro de la ligne : rien n'est écrit. Ce nom s'affiche sur la machine, dans les problèmes et dans « Services », où le nom exact reste visible. Sans nom court, le nom exact s'affiche partout.
 
 États : `running`, `starting`, `degraded`, `stopped`, `failed`, `missing`, `unknown`.
 
