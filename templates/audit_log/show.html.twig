@@ -1,6 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}Détail d'une ligne du journal{% endblock %}
+{% block heading %}Détail d'une ligne du journal{% endblock %}
+{% block subtitle %}{{ log.actionLabel }}, le {{ log.createdAt|date('d/m/Y à H:i:s') }}{% endblock %}
 
 {# Une valeur du journal, lisible : oui/non, liste, ou texte. #}
 {% macro value(value) %}
@@ -10,82 +12,70 @@
 
 {% set names = {email: 'Adresse e-mail', username: 'Nom d\'utilisateur', firstName: 'Prénom', lastName: 'Nom', roles: 'Rôles', isActive: 'Actif', isLocked: 'Verrouillé', loginAttempts: 'Essais ratés', lastLogin: 'Dernière connexion', name: 'Nom', url: 'Adresse du site', expectedStatus: 'Code attendu', expectedText: 'Texte attendu', isPaused: 'En pause', isArchived: 'Archivé', watchedSince: 'Suivi depuis (secondes)'} %}
 
-{% block body %}
-    <div class="dashboard">
-        {% include 'header/header.html.twig' %}
-        <div class="container-user mt-4">
-            <div class="page-title">
-                <h1 class="text-center mb-4">Détail d'une ligne du journal</h1>
-                <div class="subtitle">{{ log.actionLabel }} - {{ log.createdAt|date('d/m/Y H:i:s') }}</div>
-            </div>
+{% block content %}
+    <div class="user-table user-detail">
+        <table class="table">
+            <tbody>
+            <tr>
+                <th>Date</th>
+                <td><span class="user-value">{{ log.createdAt|date('d/m/Y H:i:s') }}</span></td>
+            </tr>
+            <tr>
+                <th>Action</th>
+                <td><span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span></td>
+            </tr>
+            <tr>
+                <th>Élément</th>
+                <td><span class="user-value">{{ log.entityTypeLabel }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span></td>
+            </tr>
+            <tr>
+                <th>Utilisateur</th>
+                <td><span class="user-value">{{ log.user ? log.user.email : '-' }}</span></td>
+            </tr>
+            <tr>
+                <th>Description</th>
+                <td>{{ log.description|default('-') }}</td>
+            </tr>
+            <tr>
+                <th>Adresse IP</th>
+                <td><span class="user-value">{{ log.ipAddress }}</span></td>
+            </tr>
+            <tr>
+                <th>Navigateur</th>
+                <td>{{ log.userAgent|default('-') }}</td>
+            </tr>
+            {% if log.oldData or log.newData %}
+                <tr>
+                    <th>Modifications</th>
+                    <td>
+                        <div class="log-changes">
+                            <table class="changes-table">
+                                <thead>
+                                <tr>
+                                    <th>Champ</th>
+                                    <th>Avant</th>
+                                    <th>Après</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for key in (log.newData ?? log.oldData)|keys %}
+                                    <tr>
+                                        <td class="change-field">{{ names[key] ?? key }}</td>
+                                        <td class="change-old">{{ _self.value(log.oldData[key] ?? null) }}</td>
+                                        <td class="change-new">{{ _self.value(log.newData[key] ?? null) }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            {% endif %}
+            </tbody>
+        </table>
+    </div>
 
-            <div class="user-table user-detail">
-                <table class="table">
-                    <tbody>
-                    <tr>
-                        <th>Date</th>
-                        <td><span class="user-value">{{ log.createdAt|date('d/m/Y H:i:s') }}</span></td>
-                    </tr>
-                    <tr>
-                        <th>Action</th>
-                        <td><span class="action-badge action-{{ log.action|lower }}">{{ log.actionLabel }}</span></td>
-                    </tr>
-                    <tr>
-                        <th>Élément</th>
-                        <td><span class="user-value">{{ log.entityTypeLabel }}{% if log.entityId %} #{{ log.entityId }}{% endif %}</span></td>
-                    </tr>
-                    <tr>
-                        <th>Utilisateur</th>
-                        <td><span class="user-value">{{ log.user ? log.user.email : '-' }}</span></td>
-                    </tr>
-                    <tr>
-                        <th>Description</th>
-                        <td>{{ log.description|default('-') }}</td>
-                    </tr>
-                    <tr>
-                        <th>Adresse IP</th>
-                        <td><span class="user-value">{{ log.ipAddress }}</span></td>
-                    </tr>
-                    <tr>
-                        <th>Navigateur</th>
-                        <td>{{ log.userAgent|default('-') }}</td>
-                    </tr>
-                    {% if log.oldData or log.newData %}
-                        <tr>
-                            <th>Modifications</th>
-                            <td>
-                                <div class="log-changes">
-                                    <table class="changes-table">
-                                        <thead>
-                                        <tr>
-                                            <th>Champ</th>
-                                            <th>Avant</th>
-                                            <th>Après</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% for key in (log.newData ?? log.oldData)|keys %}
-                                            <tr>
-                                                <td class="change-field">{{ names[key] ?? key }}</td>
-                                                <td class="change-old">{{ _self.value(log.oldData[key] ?? null) }}</td>
-                                                <td class="change-new">{{ _self.value(log.newData[key] ?? null) }}</td>
-                                            </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </td>
-                        </tr>
-                    {% endif %}
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="action-buttons">
-                <a href="{{ path('app_audit_log_index') }}" class="btn btn-outline-secondary">
-                    <i class="fas fa-arrow-left"></i> Retour à la liste
-                </a>
-            </div>
-        </div>
+    <div class="action-buttons">
+        <a href="{{ path('app_audit_log_index') }}" class="btn">Retour à la liste</a>
     </div>
 {% endblock %}

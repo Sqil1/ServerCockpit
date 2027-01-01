@@ -1,132 +1,92 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}Comptes{% endblock %}
+{% block heading %}Comptes{% endblock %}
+{% block subtitle %}Qui peut se connecter, et avec quels droits{% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {% include 'header/header.html.twig' %}
-        <div class="container-user mt-4">
-            <div class="row justify-content-center">
-                <div class="col-md-12">
-                    <div class="page-title">
-                        <h1 class="text-center mb-4">Comptes</h1>
-                        <div class="subtitle">Qui peut se connecter, et avec quels droits</div>
-                    </div>
-                    {{ include('components/_flashes.html.twig') }}
-                    <div class="search-filters">
-                        <form method="GET" action="{{ path('app_user_index') }}">
-                            <div class="filters-row">
-                                <input type="text"
-                                       class="form-control filter-search"
-                                       name="search"
-                                       value="{{ search }}"
-                                       placeholder="Rechercher..." aria-label="Rechercher un compte">
-
-                                <select class="form-control filter-select" name="role" aria-label="Filtrer par rôle">
-                                    <option value="">Tous les rôles</option>
-                                    <option value="ROLE_ADMIN" {{ role == 'ROLE_ADMIN' ? 'selected' : '' }}>Administrateur</option>
-                                    <option value="ROLE_USER" {{ role == 'ROLE_USER' ? 'selected' : '' }}>Utilisateur</option>
-                                </select>
-
-                                <select class="form-control filter-select" name="isActive" aria-label="Filtrer par état">
-                                    <option value="">Tous les statuts</option>
-                                    <option value="Y" {{ status == 'Y' ? 'selected' : '' }}>Actif</option>
-                                    <option value="N" {{ status == 'N' ? 'selected' : '' }}>Inactif</option>
-                                </select>
-
-                                <button type="submit" class="btn btn-primary filter-btn" aria-label="Filtrer">
-                                    <i class="fas fa-search"></i>
-                                </button>
-
-                                <a href="{{ path('app_user_index') }}" class="btn btn-outline-secondary filter-btn" aria-label="Effacer les filtres">
-                                    <i class="fas fa-times"></i>
-                                </a>
-                            </div>
-                        </form>
-                    </div>
-                    <div class="user-table">
-                        <table class="table">
-                            <thead class="">
-                            <tr>
-                                <th>Adresse e-mail</th>
-                                <th>Utilisateur</th>
-                                <th>Rôles</th>
-                                <th>Prénom</th>
-                                <th>Nom</th>
-                                <th>Actif</th>
-                                <th>Créé le</th>
-                                <th>Modifié le</th>
-                                <th>Essais ratés</th>
-                                <th>Verrouillé</th>
-                                <th>Dernière connexion</th>
-                                <th>Actions</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for user in users %}
-                                <tr>
-                                    <td data-label="Adresse e-mail"><span class="user-value">{{ user.email|e|replace({'@': '@<wbr>'})|raw }}</span></td>
-                                    <td data-label="Utilisateur"><span class="user-value">{{ user.username }}</span></td>
-                                    <td data-label="Rôles">
-                                        {% for role in user.roles %}
-                                            <span class="role-badge">{{ {ROLE_ADMIN: 'Administrateur', ROLE_USER: 'Utilisateur'}[role] ?? role }}</span>
-                                        {% endfor %}
-                                    </td>
-                                    <td data-label="Prénom"><span class="user-value">{{ user.firstName }}</span></td>
-                                    <td data-label="Nom"><span class="user-value">{{ user.lastName }}</span></td>
-                                    <td data-label="Actif">
-                                <span class="status-badge {{ user.isActive ? 'active' : 'inactive' }}">
-                                    {{ user.isActive ? 'Actif' : 'Inactif' }}
-                                </span>
-                                    </td>
-                                    <td data-label="Créé le">
-                                        <span class="user-value">{{ user.datCre ? user.datCre|date('d/m/Y H:i') : '' }}</span>
-                                    </td>
-                                    <td data-label="Modifié le">
-                                        <span class="user-value">{{ user.datUpd ? user.datUpd|date('d/m/Y H:i') : '' }}</span>
-                                    </td>
-                                    <td data-label="Essais ratés"><span class="user-value">{{ user.loginAttempts }}</span></td>
-                                    <td data-label="Verrouillé"><span class="status-badge {{ user.isLocked ? 'inactive' : 'active' }}">
-                                    {{ user.isLocked ? 'Oui' : 'Non' }}
-                                </span></td>
-                                    <td data-label="Dernière connexion">
-                                        <span class="user-value">{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : '' }}</span>
-                                    </td>
-                                    <td data-label="Actions">
-                                        <a href="{{ path('app_user_show', {'id': user.id}) }}"
-                                           class="btn btn-sm btn-outline-info" aria-label="Voir {{ user.username }}">
-                                            <i class="fas fa-eye" aria-hidden="true"></i>
-                                        </a>
-                                        <a href="{{ path('app_user_edit', {'id': user.id}) }}"
-                                           class="btn btn-sm btn-outline-warning" aria-label="Modifier {{ user.username }}">
-                                            <i class="fas fa-edit" aria-hidden="true"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                            {% else %}
-                                <tr>
-                                    <td colspan="12">Aucun compte ne correspond à ces filtres.</td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="pagination-wrapper">
-                        <div class="pagination-info">
-                            <i class="fas fa-users"></i>
-                            <span>{{ users.getTotalItemCount }} compte(s)</span>
-                        </div>
-                        <div class="pagination-nav">
-                            {{ knp_pagination_render(users) }}
-                        </div>
-                    </div>
+{% block content %}
+    <div class="search-filters">
+        <form method="GET" action="{{ path('app_user_index') }}">
+            <div class="filters-row">
+                <div class="filter-field">
+                    <label for="search">Recherche</label>
+                    <input type="text" class="form-control" id="search" name="search" value="{{ search }}" placeholder="Nom ou adresse e-mail">
                 </div>
+                <div class="filter-field">
+                    <label for="role">Rôle</label>
+                    <select class="form-control" id="role" name="role">
+                        <option value="">Tous les rôles</option>
+                        <option value="ROLE_ADMIN" {{ role == 'ROLE_ADMIN' ? 'selected' : '' }}>Administrateur</option>
+                        <option value="ROLE_USER" {{ role == 'ROLE_USER' ? 'selected' : '' }}>Utilisateur</option>
+                    </select>
+                </div>
+                <div class="filter-field">
+                    <label for="isActive">État</label>
+                    <select class="form-control" id="isActive" name="isActive">
+                        <option value="">Tous les états</option>
+                        <option value="Y" {{ status == 'Y' ? 'selected' : '' }}>Actif</option>
+                        <option value="N" {{ status == 'N' ? 'selected' : '' }}>Inactif</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Filtrer</button>
+                <a href="{{ path('app_user_index') }}" class="btn">Effacer les filtres</a>
             </div>
-            <div class="text-center mb-3">
-                <a href="{{ path('app_user_new') }}" class="btn btn-primary btn-lg">
-                    <i class="fas fa-plus"></i> Nouveau compte
-                </a>
-            </div>
-        </div>
+        </form>
+    </div>
+
+    <div class="user-table">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Adresse e-mail</th>
+                <th>Nom</th>
+                <th>Rôles</th>
+                <th>État</th>
+                <th>Essais ratés</th>
+                <th>Créé, modifié</th>
+                <th>Dernière connexion</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for user in users %}
+                <tr>
+                    <td data-label="Adresse e-mail"><span class="user-value">{{ user.email|e|replace({'@': '@<wbr>'})|raw }}</span></td>
+                    <td data-label="Nom"><span class="user-value">{{ user.username }}<small>{{ user.firstName }} {{ user.lastName }}</small></span></td>
+                    <td data-label="Rôles">
+                        {% for role in user.roles %}
+                            <span class="role-badge">{{ {ROLE_ADMIN: 'Administrateur', ROLE_USER: 'Utilisateur'}[role] ?? role }}</span>
+                        {% endfor %}
+                    </td>
+                    <td data-label="État">
+                        <span class="status-badge {{ user.isActive ? 'active' : 'inactive' }}">{{ user.isActive ? 'Actif' : 'Inactif' }}</span>
+                        {% if user.isLocked %}<span class="status-badge inactive">Verrouillé</span>{% endif %}
+                    </td>
+                    <td data-label="Essais ratés">{{ user.loginAttempts }}</td>
+                    <td data-label="Créé, modifié">
+                        <span class="user-value">{{ user.datCre ? user.datCre|date('d/m/Y H:i') : '-' }}<small>{{ user.datUpd ? user.datUpd|date('d/m/Y H:i') : '-' }}</small></span>
+                    </td>
+                    <td data-label="Dernière connexion">{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Jamais' }}</td>
+                    <td data-label="Actions">
+                        <span class="row-actions">
+                            <a href="{{ path('app_user_show', {'id': user.id}) }}" aria-label="Voir {{ user.username }}">Voir</a>
+                            <a href="{{ path('app_user_edit', {'id': user.id}) }}" aria-label="Modifier {{ user.username }}">Modifier</a>
+                        </span>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8">Aucun compte ne correspond à ces filtres.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="pagination-wrapper">
+        <p>{{ users.getTotalItemCount }} compte(s)</p>
+        {{ knp_pagination_render(users) }}
+    </div>
+    <div class="action-buttons">
+        <a href="{{ path('app_user_new') }}" class="btn btn-primary">Nouveau compte</a>
     </div>
 {% endblock %}

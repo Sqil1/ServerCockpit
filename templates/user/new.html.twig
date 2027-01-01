@@ -1,34 +1,16 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}Nouveau compte{% endblock %}
+{% block heading %}Nouveau compte{% endblock %}
+{% block subtitle %}Il pourra se connecter tout de suite{% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {% include 'header/header.html.twig' %}
-        <div class="container-user mt-4">
-            <div class="row justify-content-center">
-                <div class="col-md-8 d-flex flex-column align-items-center">
+{% block content %}
+    <div class="user-form">
+        {{ include('user/_form.html.twig', {'button_label': 'Créer'}) }}
+    </div>
 
-                    {# ========== TITRE ========== #}
-                    <div class="page-title">
-                        <h1 class="text-center mb-4">Nouveau compte</h1>
-                        <div class="subtitle">Il pourra se connecter tout de suite</div>
-                    </div>
-
-                    {# ========== FORMULAIRE STYLÉ ========== #}
-                    <div class="user-form">
-                        {{ include('user/_form.html.twig', {'button_label': 'Créer'}) }}
-                    </div>
-
-                    {# ========== BOUTON RETOUR ========== #}
-                    <div class="action-buttons">
-                        <a href="{{ path('app_user_index') }}" class="btn btn-outline-secondary">
-                            <i class="fas fa-arrow-left"></i> Retour à la liste
-                        </a>
-                    </div>
-
-                </div>
-            </div>
-        </div>
+    {# ========== BOUTON RETOUR ========== #}
+    <div class="action-buttons">
+        <a href="{{ path('app_user_index') }}" class="btn">Retour à la liste</a>
     </div>
 {% endblock %}

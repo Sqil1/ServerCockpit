@@ -1,8 +1,0 @@
-{% import 'dashboard/_macros.html.twig' as ui %}
-<div class="cpu-core">
-    <div class="d-flex justify-content-between">
-        <small data-field="name">{{ name }}</small>
-        <small data-field="percentage">{{ ui.percent(percentage) }}</small>
-    </div>
-    {{ ui.bar('core', percentage, 'Utilisation du cœur', 'bg-info', 'sm') }}
-</div>

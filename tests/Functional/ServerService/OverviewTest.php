@@ -62,13 +62,59 @@ final class OverviewTest extends SiteTestCase
 
         $names = ['D <b>hors ligne</b>', 'panne.service', 'C, ancien', 'B, certificat'];
         $crawler = $this->open('/dashboard/');
-        self::assertSame($names, $crawler->filter('#overview [data-list] [data-field=name]')->each(static fn ($name) => $name->text()));
+        self::assertSame(
+            ['D <b>hors ligne</b> hors ligne', 'panne.service en échec', 'C, ancien : contrôle trop ancien', 'Certificat de B, certificat'],
+            $crawler->filter('#overview [data-list] a')->each(static fn ($name) => $name->text()),
+        );
+        self::assertSelectorTextSame('#overview-title', '4 problèmes');
         self::assertSelectorTextContains('#overview', '2 sites en ligne sur 4, 1 en pause');
         self::assertSelectorTextContains('#overview', 'Services et conteneurs : 2 en marche sur 3');
 
         $this->open($this->url('dashboard_api_system_stats'));
         $overview = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR)['overview'];
         self::assertSame($names, array_column($overview['problems'], 'name'));
+        // Peu de tiroirs : chacun garde la place que le serveur lui donne.
+        self::assertSame(['nginx.service', 'panne.service', 'instance-fictive'], array_column($overview['drawers'], 'name'));
+        self::assertSame(['ok', 'danger', 'ok'], array_column($overview['drawers'], 'tone'));
+        self::assertSame(['A, en ligne', 'B, certificat', 'C, ancien', 'D <b>hors ligne</b>', 'F, en pause'], array_column($overview['cards'], 'name'));
+        self::assertSame(['ok', 'ok', 'warning', 'danger', 'neutral'], array_column($overview['cards'], 'tone'));
+    }
+
+    public function testTooManyServicesPutTheWorstFirst(): void
+    {
+        $states = ['running', 'unknown', 'running', 'starting', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'running', 'stopped', 'failed'];
+        $this->writeRows(self::NOW, array_map(static fn (string $state, int $i): array => ['name' => 'service-'.$i, 'state' => $state, 'startedAt' => null, 'restarts' => 0], $states, array_keys($states)));
+        $crawler = $this->open('/dashboard/');
+        $drawers = $crawler->filter('#service-list ul li')->each(static fn ($row) => $row->attr('class'));
+
+        self::assertCount(12, $drawers);
+        self::assertSame(['tone-danger', 'tone-danger', 'tone-unknown', 'tone-warning', 'tone-ok'], \array_slice($drawers, 0, 5));
+        self::assertSelectorTextSame('#other-drawers', 'et 3 autres');
+    }
+
+    /**
+     * Un fichier qui n'est plus écrit ne dit plus rien : aucun tiroir ne reste vert.
+     */
+    public function testAnOldFileLeavesNoGreenDrawer(): void
+    {
+        $this->writeServices(self::NOW - 600);
+        $crawler = $this->open('/dashboard/');
+
+        self::assertCount(3, $crawler->filter('#service-list ul li.tone-unknown'));
+        self::assertCount(0, $crawler->filter('#service-list ul li.tone-ok'));
+        self::assertSelectorTextNotContains('#service-list', 'En marche');
+        self::assertSelectorTextSame('#overview-title', '1 problème');
+    }
+
+    public function testEachDrawerLeadsToItsLine(): void
+    {
+        $this->writeServices(self::NOW);
+        $links = $this->open('/dashboard/')->filter('#service-list ul li a')->each(static fn ($link) => (string) $link->attr('href'));
+        $page = $this->open($this->url('app_service_index'));
+
+        foreach ($links as $link) {
+            self::assertCount(1, $page->filter('[id="'.parse_url($link, \PHP_URL_FRAGMENT).'"]'), $link);
+        }
     }
 
     public function testNothingToReport(): void
@@ -76,7 +122,7 @@ final class OverviewTest extends SiteTestCase
         file_put_contents($this->file, json_encode(['version' => 2, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => [], 'incus' => []]));
         $this->open('/dashboard/');
 
-        self::assertSelectorTextContains('#overview', 'Aucun problème');
+        self::assertSelectorTextContains('#overview', 'Tout va bien');
         self::assertSelectorTextContains('#overview', 'Aucun site suivi');
     }
 
@@ -92,12 +138,15 @@ final class OverviewTest extends SiteTestCase
 
     private function writeServices(int $writtenAt): void
     {
-        file_put_contents($this->file, json_encode([
-            'version' => 2,
-            'writtenAt' => $writtenAt,
-            'systemd' => [['name' => 'nginx.service', 'state' => 'running', 'startedAt' => self::NOW - 7200, 'restarts' => 0], ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 3]],
-            'docker' => [],
-            'incus' => [['name' => 'instance-fictive', 'state' => 'running', 'startedAt' => self::NOW - 60, 'restarts' => null]],
-        ]));
+        $this->writeRows($writtenAt, [['name' => 'nginx.service', 'state' => 'running', 'startedAt' => self::NOW - 7200, 'restarts' => 0], ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 3]], [['name' => 'instance-fictive', 'state' => 'running', 'startedAt' => self::NOW - 60, 'restarts' => null]]);
+    }
+
+    /**
+     * @param list<array<string, int|string|null>> $systemd
+     * @param list<array<string, int|string|null>> $incus
+     */
+    private function writeRows(int $writtenAt, array $systemd, array $incus = []): void
+    {
+        file_put_contents($this->file, json_encode(['version' => 2, 'writtenAt' => $writtenAt, 'systemd' => $systemd, 'docker' => [], 'incus' => $incus]));
     }
 }

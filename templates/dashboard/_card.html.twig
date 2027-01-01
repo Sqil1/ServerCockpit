@@ -1,0 +1,10 @@
+<a class="card tone-{{ card.tone }}" href="{{ card.url }}">
+    <span class="card-line">
+        <strong data-field="name">{{ card.name }}</strong>
+        <span class="card-state" data-field="state">{{ card.state }}</span>
+        <span class="card-rate" data-field="rate">{{ card.rate }}</span>
+    </span>
+    <span class="card-period"><span class="card-days" role="img" aria-label="{{ card.daysText }}" title="{{ card.daysText }}">
+        {%- for day in card.days %}<span class="day-{{ day }}"></span>{% endfor -%}
+    </span><span data-field="period">{{ card.period }}</span></span>
+</a>
