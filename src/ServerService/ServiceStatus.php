@@ -17,12 +17,25 @@ final class ServiceStatus
         public readonly ServiceState $state,
         public readonly ?int $startedAt,
         public readonly ?int $restarts,
+        public readonly ?string $shortName = null,
     ) {
+    }
+
+    /**
+     * Le nom court choisi sur le serveur, sinon le nom exact.
+     */
+    public function displayName(): string
+    {
+        return $this->shortName ?? $this->name;
     }
 
     public function kindLabel(): string
     {
-        return 'systemd' === $this->kind ? 'Service' : 'Conteneur';
+        return match ($this->kind) {
+            'systemd' => 'Service',
+            'docker' => 'Conteneur Docker',
+            'incus' => 'Conteneur Incus',
+        };
     }
 
     /**

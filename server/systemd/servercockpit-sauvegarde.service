@@ -1,0 +1,17 @@
+# Géré par ServerCockpit. Refait à chaque installation : ne pas modifier à la main.
+[Unit]
+Description=Sauvegarde chiffrée de ServerCockpit
+After=postgresql.service
+
+[Service]
+Type=oneshot
+Slice=servercockpit.slice
+ExecStart=/usr/bin/bash /usr/local/lib/servercockpit/sauvegarder.sh
+Nice=10
+TimeoutStartSec=1800
+IOSchedulingClass=idle
+ProtectSystem=strict
+ReadWritePaths=/var/backups/servercockpit /run/lock
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

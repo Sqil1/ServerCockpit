@@ -203,12 +203,47 @@ final class StatusScriptTest extends TestCase
     public function testABadListWritesNothing(): void
     {
         file_put_contents($this->dir.'/out/services.json', 'ancien');
-        foreach (['systemd --all', 'docker a;b', 'systemd $(id)', 'cron tache', 'docker', 'docker web-fictif autre', 'docker web"fictif', 'systemd ../../etc', 'incus', 'incus a/b', 'incus ../autre', 'incus a?project=x', 'incus --all', 'incus web-incus autre'] as $line) {
+        foreach (['systemd --all', 'docker a;b', 'systemd $(id)', 'cron tache', 'docker', 'docker web"fictif', 'systemd ../../etc', 'incus', 'incus a/b', 'incus ../autre', 'incus a?project=x', 'incus --all'] as $line) {
             $process = $this->runScript($line);
             self::assertNotSame(0, $process->getExitCode(), $line);
             self::assertStringContainsString('ligne 1', $process->getErrorOutput(), $line);
             self::assertSame('ancien', file_get_contents($this->dir.'/out/services.json'), $line);
         }
+    }
+
+    public function testShortNames(): void
+    {
+        $longest = str_repeat('é', 24);
+        $process = $this->runScript("systemd nginx.service Base\nsystemd panne.service\ndocker web-fictif   Site à moi - 2  \nincus web-incus {$longest}\nincus arretee ŒUVRE ÿ\nincus gelee -n");
+        self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
+
+        $report = (new ServiceStatusReader($this->dir.'/out/services.json', new NativeClock()))->read();
+        self::assertNull($report->problem);
+        self::assertSame(
+            [['nginx.service', 'Base'], ['panne.service', null], ['web-fictif', 'Site à moi - 2'], ['web-incus', $longest], ['arretee', 'ŒUVRE ÿ'], ['gelee', '-n']],
+            array_map(static fn (ServiceStatus $s): array => [$s->name, $s->shortName], $report->services),
+        );
+        self::assertSame(ServiceState::Running, $report->services[0]->state);
+    }
+
+    public function testATrappedShortNameWritesNothing(): void
+    {
+        file_put_contents($this->dir.'/out/services.json', 'ancien');
+        $traps = [
+            'Ba"se', "L'été", 'Ba\\se', 'Base\\', '\\n', '<b>Base</b>', '<script>alert(1)</script>', 'Base&lt;', 'Ba,se', 'Ba_se', 'Base.', 'Base # note', '$(id)', '`id`', '*', '%s',
+            "Ba\tse", "Base\r", "Ba\0se", "Ba\x07se", "Ba\xE9se", "Ba\u{202E}se", "Ba\u{200B}se", "Ba\u{00A0}se", "e\u{0301}te", 'Ваse', 'Base 😀', '×', '÷', str_repeat('é', 25), str_repeat('a', 25),
+        ];
+        foreach ($traps as $trap) {
+            $process = $this->runScript("# liste\nsystemd nginx.service Base\nsystemd panne.service ".$trap."\n");
+            self::assertSame(1, $process->getExitCode(), $trap);
+            self::assertSame("Nom court refusé, ligne 3 de la liste : 24 lettres, chiffres, espaces ou tirets au plus.\n", $process->getErrorOutput(), $trap);
+            self::assertSame('ancien', file_get_contents($this->dir.'/out/services.json'), $trap);
+        }
+
+        // Un retour à la ligne commence une autre ligne : elle est refusée à son tour.
+        $process = $this->runScript("systemd nginx.service Ba\nse");
+        self::assertSame(1, $process->getExitCode());
+        self::assertStringContainsString('ligne 2', $process->getErrorOutput());
     }
 
     public function testAnEmptyListIsValid(): void

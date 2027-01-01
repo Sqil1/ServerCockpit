@@ -1,14 +1,46 @@
-# Contrôle les sites suivis. À adapter : compte et dossier de l'application.
+# Géré par ServerCockpit. Refait à chaque installation : ne pas modifier à la main.
 [Unit]
 Description=Contrôle des sites suivis par ServerCockpit
+After=network-online.target postgresql.service
 Wants=network-online.target
-After=network-online.target
 
 [Service]
 Type=oneshot
-# Le même compte que le site web : les deux partagent var/.
-User=www-data
-WorkingDirectory=/var/www/servercockpit
-ExecStart=/usr/bin/php bin/console app:sites:check --env=prod --no-interaction
+User=servercockpit
+Group=servercockpit
+Slice=servercockpit.slice
+ExecStart=/usr/bin/php8.4 -c /etc/servercockpit/php.ini /opt/servercockpit/current/bin/console app:sites:check --no-interaction
 TimeoutStartSec=290
+Nice=10
+# ServerCockpit ne voit que ce qui est listé ici. Les fichiers des autres applications n'existent pas pour lui.
+RootDirectory=/var/lib/servercockpit-racine
+MountAPIVFS=yes
+BindLogSockets=yes
+BindReadOnlyPaths=/usr /etc/alternatives /etc/passwd /etc/group /etc/nsswitch.conf /etc/hosts /etc/ssl/certs /etc/ssl/openssl.cnf /etc/localtime /etc/php/8.4/cli/conf.d /etc/php/8.4/mods-available
+BindReadOnlyPaths=-/etc/resolv.conf -/etc/ld.so.cache -/etc/gai.conf -/run/systemd/resolve
+BindReadOnlyPaths=/etc/servercockpit/app.env /etc/servercockpit/php.ini /etc/servercockpit/php-fpm.conf
+BindReadOnlyPaths=/opt/servercockpit /var/lib/servercockpit /run/postgresql
+BindPaths=/var/lib/servercockpit-app
+TemporaryFileSystem=/usr/local:ro
+Environment=PHP_INI_SCAN_DIR=/etc/php/8.4/cli/conf.d
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077

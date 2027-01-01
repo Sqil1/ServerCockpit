@@ -1,5 +1,5 @@
 #!/bin/sh
-# Écrit l'état de quelques services et conteneurs dans un fichier JSON, pour ServerCockpit.
+# Géré par ServerCockpit. Écrit l'état de quelques services et conteneurs dans un fichier JSON.
 #
 # Lecture seule : ce script n'utilise que « systemctl show », « docker inspect » et « incus query ».
 # Il ne demande à ces outils que l'état, la date de démarrage et le nombre de redémarrages.
@@ -42,7 +42,7 @@ print_service() {
         *) since=null ;;
     esac
     # Le nom est déjà vérifié, les autres valeurs viennent de listes fermées : aucun caractère à protéger.
-    printf '{"name":"%s","state":"%s","startedAt":%s,"restarts":%s}' "$1" "$2" "$since" "$4"
+    printf '{"name":"%s","state":"%s","startedAt":%s,"restarts":%s,"shortName":%s}' "$1" "$2" "$since" "$4" "$short"
 }
 
 # Une valeur dans la réponse de systemctl. Vide si elle manque ou si elle est donnée deux fois.
@@ -141,45 +141,56 @@ read_incus() {
     print_service "$1" "$state" "$(to_seconds "$(instance_value started_at)")" null
 }
 
+# Un nom court : 24 lettres, chiffres, espaces ou tirets. Les lettres accentuées sont comptées comme une seule.
+# Elles sont écrites une par une : « À-ÿ » n'est pas compris partout.
+ACCENTS=ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿŒœŸ
+is_short_name() {
+    printf '%s\n' "$1" | LC_ALL=C.UTF-8 grep -Eq "^[A-Za-z0-9$ACCENTS -]{1,24}\$"
+}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+
 # Toute la liste est vérifiée avant la première commande.
 [ -r "$LIST" ] || { echo "Liste illisible : $LIST" >&2; exit 1; }
+# « read » saute les octets nuls sans rien dire : changés en un autre caractère interdit, ils sont refusés.
+tr '\000' '\001' <"$LIST" >"$work/list"
 number=0
-systemd_names=''
-docker_names=''
-incus_names=''
-while read -r kind name extra || [ -n "$kind" ]; do
+: >"$work/list.systemd"
+: >"$work/list.docker"
+: >"$work/list.incus"
+while read -r kind name short || [ -n "$kind" ]; do
     number=$((number + 1))
     case "$kind" in '' | '#'*) continue ;; esac
     case "$name" in
         '' | [!A-Za-z0-9]* | *[!A-Za-z0-9@._:-]*) echo "Nom refusé, ligne $number de la liste." >&2; exit 1 ;;
     esac
-    [ "${#name}" -le 128 ] && [ -z "$extra" ] || { echo "Nom refusé, ligne $number de la liste." >&2; exit 1; }
+    [ "${#name}" -le 128 ] || { echo "Nom refusé, ligne $number de la liste." >&2; exit 1; }
+    [ -z "$short" ] || is_short_name "$short" || { echo "Nom court refusé, ligne $number de la liste : 24 lettres, chiffres, espaces ou tirets au plus." >&2; exit 1; }
     case "$kind" in
-        systemd) systemd_names="$systemd_names $name" ;;
-        docker) docker_names="$docker_names $name" ;;
-        incus) incus_names="$incus_names $name" ;;
+        systemd | docker | incus) printf '%s %s\n' "$name" "$short" >>"$work/list.$kind" ;;
         *) echo "« systemd », « docker » ou « incus » attendu, ligne $number de la liste." >&2; exit 1 ;;
     esac
-done <"$LIST"
+done <"$work/list"
 
 print_all() {
-    reader=$1
-    shift
     separator=''
-    for service in "$@"; do
+    # La liste passe par un canal à part : les outils appelés peuvent lire l'entrée standard.
+    while read -r service short <&3; do
         printf '%s' "$separator"
         separator=','
+        # Le nom court est déjà vérifié : ni guillemet, ni barre oblique inverse.
+        if [ -n "$short" ]; then short="\"$short\""; else short=null; fi
         if [ "$(date +%s)" -ge "$DEADLINE" ]; then
             print_service "$service" unknown null null
         else
-            "$reader" "$service"
+            "read_$1" "$service"
         fi
-    done
+    done 3<"$work/list.$1"
 }
 
 # Écrit à côté, puis renomme : un lecteur voit l'ancien fichier ou le nouveau, jamais une moitié.
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
 errors=$work/errors
 # Incus veut écrire ses réglages : ce dossier vide disparaît à la fin. Les réglages de root ne sont ni lus ni touchés.
 INCUS_CONF=$work/incus
@@ -187,18 +198,14 @@ export INCUS_CONF
 mkdir "$INCUS_CONF"
 temporary=$(mktemp "$OUTPUT.XXXXXX")
 trap 'rm -rf "$work" "$temporary"' EXIT
-trap 'exit 1' HUP INT TERM
 {
     # La date est prise au début : si la lecture traîne, le fichier paraît plus vieux, pas plus récent.
-    printf '{"version":2,"writtenAt":%s,"systemd":[' "$(date +%s)"
-    # shellcheck disable=SC2086
-    print_all read_systemd $systemd_names
+    printf '{"version":3,"writtenAt":%s,"systemd":[' "$(date +%s)"
+    print_all systemd
     printf '],"docker":['
-    # shellcheck disable=SC2086
-    print_all read_docker $docker_names
+    print_all docker
     printf '],"incus":['
-    # shellcheck disable=SC2086
-    print_all read_incus $incus_names
+    print_all incus
     printf ']}\n'
 } >"$temporary"
 chmod 644 "$temporary"

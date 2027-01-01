@@ -14,10 +14,10 @@ use Symfony\Component\Clock\MockClock;
 final class ServiceStatusReaderTest extends TestCase
 {
     private const NOW = 1_800_000_000;
-    private const NGINX = ['name' => 'nginx.service', 'state' => 'running', 'startedAt' => 1_799_990_000, 'restarts' => 0];
-    private const WEB = ['name' => 'web-fictif', 'state' => 'failed', 'startedAt' => null, 'restarts' => 4];
+    private const NGINX = ['name' => 'nginx.service', 'state' => 'running', 'startedAt' => 1_799_990_000, 'restarts' => 0, 'shortName' => null];
+    private const WEB = ['name' => 'web-fictif', 'state' => 'failed', 'startedAt' => null, 'restarts' => 4, 'shortName' => 'Site à moi - 2'];
 
-    private const INSTANCE = ['name' => 'instance-fictive', 'state' => 'stopped', 'startedAt' => null, 'restarts' => null];
+    private const INSTANCE = ['name' => 'instance-fictive', 'state' => 'stopped', 'startedAt' => null, 'restarts' => null, 'shortName' => null];
 
     private string $file;
 
@@ -43,6 +43,11 @@ final class ServiceStatusReaderTest extends TestCase
         );
     }
 
+    public function testTheKindIsNamed(): void
+    {
+        self::assertSame(['Service', 'Conteneur Docker', 'Conteneur Incus'], array_map(static fn (ServiceStatus $s): string => $s->kindLabel(), $this->read(self::content())->services));
+    }
+
     public function testOldFileNeverSaysRunning(): void
     {
         self::assertNull($this->read(self::content(['writtenAt' => self::NOW - 180]))->problem);
@@ -65,11 +70,11 @@ final class ServiceStatusReaderTest extends TestCase
         yield 'à moitié écrit' => [substr(self::content(), 0, 60)];
         yield 'autre contenu' => ['"bonjour"'];
         yield 'trop gros' => [self::content().str_repeat(' ', 300_000)];
-        yield 'autre version' => [self::content(['version' => 1])];
+        yield 'autre version' => [self::content(['version' => 2])];
         yield 'daté du futur' => [self::content(['writtenAt' => self::NOW + 61])];
         yield 'date en texte' => [self::content(['writtenAt' => 'hier'])];
         yield 'champ en trop' => [self::content(['cle' => 'x'])];
-        yield 'liste absente' => [(string) json_encode(['version' => 2, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => []])];
+        yield 'liste absente' => [(string) json_encode(['version' => 3, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => []])];
         foreach ([
             'état inventé' => ['state' => 'parfait'],
             'nom avec balise' => ['name' => '<b>nginx</b>'],
@@ -80,8 +85,37 @@ final class ServiceStatusReaderTest extends TestCase
         ] as $case => $change) {
             yield $case => [self::content(['systemd' => [$change + self::NGINX]])];
         }
+        foreach (self::trappedShortNames() as $case => $shortName) {
+            yield 'nom court : '.$case => [self::content(['systemd' => [['shortName' => $shortName] + self::NGINX]])];
+        }
+        yield 'nom court absent' => [self::content(['systemd' => [array_diff_key(self::NGINX, ['shortName' => 0])]])];
         yield 'nom en double' => [self::content(['systemd' => [self::NGINX, self::NGINX]])];
         yield 'état absent' => [self::content(['systemd' => [['name' => 'nginx.service']]])];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function trappedShortNames(): array
+    {
+        return [
+            'vide' => '', 'trop long' => str_repeat('é', 25), 'guillemet' => 'Ba"se', 'apostrophe' => "L'été", 'barre oblique inverse' => 'Ba\\se',
+            'retour à la ligne' => "Ba\nse", 'retour à la fin' => "Base\n", 'tabulation' => "Ba\tse", 'code HTML' => '<b>Base</b>', 'entité HTML' => 'Base&lt;',
+            'octet nul' => "Ba\0se", 'sens d\'écriture inversé' => "Ba\u{202E}se", 'espace invisible' => "Ba\u{200B}se", 'autre alphabet' => 'Ваse', 'nombre' => 12, 'liste' => ['Base'],
+        ];
+    }
+
+    public function testTheShortNameIsReadAndTheExactNameKept(): void
+    {
+        foreach (['Base', 'Œuvre-été 2 à l Aÿ', str_repeat('é', 24)] as $shortName) {
+            [$service] = $this->read(self::content(['systemd' => [['shortName' => $shortName] + self::NGINX]]))->services;
+            self::assertSame([$shortName, 'nginx.service'], [$service->displayName(), $service->name]);
+        }
+        [$service] = $this->read(self::content())->services;
+        self::assertSame([null, 'nginx.service'], [$service->shortName, $service->displayName()]);
+
+        $old = $this->read(self::content(['writtenAt' => self::NOW - 600]))->services[1];
+        self::assertSame(['Site à moi - 2', ServiceState::Unknown], [$old->displayName(), $old->state]);
     }
 
     #[DataProvider('unusableFiles')]
@@ -99,7 +133,7 @@ final class ServiceStatusReaderTest extends TestCase
      */
     private static function content(array $changes = []): string
     {
-        return (string) json_encode($changes + ['version' => 2, 'writtenAt' => self::NOW - 60, 'systemd' => [self::NGINX], 'docker' => [self::WEB], 'incus' => [self::INSTANCE]]);
+        return (string) json_encode($changes + ['version' => 3, 'writtenAt' => self::NOW - 60, 'systemd' => [self::NGINX], 'docker' => [self::WEB], 'incus' => [self::INSTANCE]]);
     }
 
     private function read(?string $content): \App\ServerService\ServiceReport

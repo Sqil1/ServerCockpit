@@ -36,11 +36,13 @@ Un service interne se suit par la page « Services et conteneurs ».
 L'application ne parle ni à Docker, ni à Incus, ni à systemd. Sur le serveur, `server/service-status.sh` écrit un fichier JSON chaque minute. L'application le lit.
 
 ```json
-{"version":2,"writtenAt":1800000000,
- "systemd":[{"name":"nginx.service","state":"running","startedAt":1799990000,"restarts":0}],
- "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4}],
- "incus":[{"name":"exemple-application","state":"running","startedAt":1799990000,"restarts":null}]}
+{"version":3,"writtenAt":1800000000,
+ "systemd":[{"name":"nginx.service","state":"running","startedAt":1799990000,"restarts":0,"shortName":"Site web"}],
+ "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4,"shortName":null}],
+ "incus":[{"name":"exemple-application","state":"running","startedAt":1799990000,"restarts":null,"shortName":null}]}
 ```
+
+Le nom court vient de la liste du serveur, après le nom exact : `systemd postgresql@17-main.service Base`. 24 lettres, chiffres, espaces ou tirets au plus, accents compris. Tout autre caractère fait refuser la liste entière, avec le numéro de la ligne : rien n'est écrit. Ce nom s'affiche sur la machine, dans les problèmes et dans « Services », où le nom exact reste visible. Sans nom court, le nom exact s'affiche partout.
 
 États : `running`, `starting`, `degraded`, `stopped`, `failed`, `missing`, `unknown`.
 
@@ -52,36 +54,11 @@ Fichier absent, abîmé, avec un champ imprévu, ou vieux de plus de trois minut
 
 ## Installation sur le serveur
 
-À faire par le propriétaire, en root. Rien n'est installé automatiquement.
+`server/installer.sh` met tout en place : voir `docs/INSTALLATION.md`. Ensuite :
 
-1. Copier le script, dans un endroit que l'application ne peut pas modifier :
-
-   ```
-   install -d -m 755 /usr/local/lib/servercockpit /etc/servercockpit
-   install -m 755 server/service-status.sh /usr/local/lib/servercockpit/
-   install -m 644 server/services.example.list /etc/servercockpit/services.list
-   ```
-
-2. Écrire les vrais noms dans `/etc/servercockpit/services.list`. Ce fichier reste sur le serveur.
-
-3. Installer et lancer le minuteur :
-
-   ```
-   install -m 644 server/systemd/servercockpit-status.* /etc/systemd/system/
-   systemctl daemon-reload
-   systemctl enable --now servercockpit-status.timer
-   ```
-
-4. Vérifier : `systemctl start servercockpit-status.service`, puis `cat /var/lib/servercockpit/services.json`.
-
-5. Si l'application est dans un conteneur, monter **le dossier**, en lecture seule. Monter le fichier seul ne marche pas : il est remplacé chaque minute, et le conteneur garderait l'ancien.
-
-   ```yaml
-   volumes:
-     - /var/lib/servercockpit:/var/lib/servercockpit:ro
-   ```
-
-6. Contrôle des sites : adapter le compte et le dossier dans `servercockpit-sites.service` et `servercockpit-sites-purge.service`, puis les installer de la même façon avec leurs minuteurs.
+1. Écrire les vrais noms dans `/etc/servercockpit/services.list`. Ce fichier reste sur le serveur, et une mise à jour ne le change pas.
+2. Attendre une minute, ou lancer `sudo systemctl start servercockpit-status.service`.
+3. Vérifier : `cat /var/lib/servercockpit/services.json`.
 
 Le script a besoin de root, car lire l'état des conteneurs demande l'accès à Docker ou à Incus. C'est pourquoi il est court, ne reçoit rien de l'application, et n'utilise que `systemctl show`, `docker inspect` et `incus query`.
 

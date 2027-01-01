@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final class ServiceStatusReader
 {
     public const MAX_AGE = 180;
-    private const VERSION = 2;
+    private const VERSION = 3;
     private const MAX_CLOCK_SHIFT = 60;
     private const MAX_BYTES = 256 * 1024;
     private const KINDS = ['systemd', 'docker', 'incus'];
@@ -47,7 +47,7 @@ final class ServiceStatusReader
         }
 
         return new ServiceReport(
-            array_map(static fn (ServiceStatus $service): ServiceStatus => new ServiceStatus($service->kind, $service->name, ServiceState::Unknown, null, null), $services),
+            array_map(static fn (ServiceStatus $service): ServiceStatus => new ServiceStatus($service->kind, $service->name, ServiceState::Unknown, null, null, $service->shortName), $services),
             $writtenAt,
             'Le fichier d\'état n\'est plus mis à jour. Vérifiez le minuteur du script sur le serveur.',
         );
@@ -84,14 +84,17 @@ final class ServiceStatusReader
     private function parseService(string $kind, mixed $row, int $now): ServiceStatus
     {
         // Un champ en trop pourrait être un secret recopié par erreur : on refuse, au lieu de l'ignorer.
-        $this->expect(\is_array($row) && $this->hasExactly($row, ['name', 'state', 'startedAt', 'restarts']));
-        ['name' => $name, 'state' => $state, 'startedAt' => $startedAt, 'restarts' => $restarts] = $row;
+        $this->expect(\is_array($row) && $this->hasExactly($row, ['name', 'state', 'startedAt', 'restarts', 'shortName']));
+        ['name' => $name, 'state' => $state, 'startedAt' => $startedAt, 'restarts' => $restarts, 'shortName' => $shortName] = $row;
         $this->expect(\is_string($name) && 1 === preg_match('/^[A-Za-z0-9][A-Za-z0-9@._:-]{0,127}$/D', $name));
         $this->expect(\is_string($state) && null !== ServiceState::tryFrom($state));
         $this->expect(null === $startedAt || (\is_int($startedAt) && $startedAt > 0 && $startedAt <= $now + self::MAX_CLOCK_SHIFT));
         $this->expect(null === $restarts || (\is_int($restarts) && $restarts >= 0));
 
-        return new ServiceStatus($kind, $name, ServiceState::from($state), $startedAt, $restarts);
+        // Même règle que le script : lettres latines, chiffres, espaces et tirets.
+        $this->expect(null === $shortName || (\is_string($shortName) && 1 === preg_match('/^[A-Za-z0-9À-ÖØ-öø-ÿŒœŸ -]{1,24}$/Du', $shortName)));
+
+        return new ServiceStatus($kind, $name, ServiceState::from($state), $startedAt, $restarts, $shortName);
     }
 
     /**

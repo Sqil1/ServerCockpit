@@ -456,6 +456,11 @@
   color: var(--warning-text);
 }
 
+// Nom court choisi par la personne : coupé entre deux lettres s'il le faut.
+.drawer.breaks .drawer-name {
+  overflow-wrap: anywhere;
+}
+
 // Nom long : deux lignes, plus petites.
 .drawer.is-long {
   .led {

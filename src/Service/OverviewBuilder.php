@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * @phpstan-import-type Card from SiteCardBuilder
  *
  * @phpstan-type Problem array{title: string, name: string, kind: string, state: string, tone: string, detail: string, url: string}
- * @phpstan-type Drawer array{name: string, kind: string, state: string, tone: string, url: string}
+ * @phpstan-type Drawer array{name: string, exactName: string, kind: string, state: string, tone: string, url: string}
  */
 final class OverviewBuilder
 {
@@ -110,8 +110,8 @@ final class OverviewBuilder
                     continue;
                 }
                 $problems[] = [
-                    'title' => $service->state->titleFor($service->name),
-                    'name' => $service->name,
+                    'title' => $service->state->titleFor($service->displayName()),
+                    'name' => $service->displayName(),
                     'kind' => $service->kindLabel(),
                     'state' => $service->state->label(),
                     'tone' => $service->state->tone(),
@@ -173,7 +173,8 @@ final class OverviewBuilder
         }
 
         return array_map(static fn (ServiceStatus $service): array => [
-            'name' => $service->name,
+            'name' => $service->displayName(),
+            'exactName' => $service->name,
             'kind' => $service->kindLabel(),
             'state' => $service->state->shortLabel(),
             'tone' => $service->state->tone(),

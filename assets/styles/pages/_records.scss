@@ -50,6 +50,8 @@
     font-weight: 500;
     color: var(--text-soft);
     vertical-align: bottom;
+    // Une colonne n'est jamais plus étroite que le mot de son titre.
+    overflow-wrap: break-word;
   }
 
   tbody tr {

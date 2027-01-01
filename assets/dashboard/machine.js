@@ -61,7 +61,7 @@ export default class Machine {
     // --- Tiroirs
 
     show(drawers, problem) {
-        const signature = JSON.stringify(drawers.map(({ name, url }) => [name, url]));
+        const signature = JSON.stringify(drawers.map(({ name, exactName, url }) => [name, exactName, url]));
         if (signature !== this.signature) {
             this.signature = signature;
             this.drawers = drawers.map((drawer) => this.createDrawer(drawer));
@@ -79,12 +79,13 @@ export default class Machine {
     setState(drawers) {
         drawers.forEach(({ tone, state }, i) => {
             const { item, stateText } = this.drawers[i];
-            item.className = `drawer tone-${tone}${item.classList.contains('is-long') ? ' is-long' : ''}`;
+            item.classList.remove('tone-ok', 'tone-warning', 'tone-danger', 'tone-unknown');
+            item.classList.add(`tone-${tone}`);
             if (stateText.textContent !== state) stateText.textContent = state;
         });
     }
 
-    createDrawer({ name, url }) {
+    createDrawer({ name, exactName, url }) {
         const create = (tag, className, parent) => {
             const element = document.createElement(tag);
             element.className = className;
@@ -94,7 +95,7 @@ export default class Machine {
         const item = create('li', 'drawer');
         const link = create('a', 'drawer-link', item);
         link.href = url;
-        link.title = name;
+        link.title = exactName;
         link.draggable = false;
         ['drawer-top', 'drawer-cheek is-left', 'drawer-cheek is-right'].forEach((side) => create('span', side, link));
         const face = create('span', 'drawer-face', link);
@@ -104,17 +105,44 @@ export default class Machine {
         // Un espace, pour que le nom et l'état ne soient pas lus collés.
         face.append(' ');
         const stateText = create('span', 'drawer-state', face);
-        return { item, nameText, stateText };
+        return { item, nameText, stateText, hasShortName: name !== exactName };
     }
 
     // --- Mise en place
 
     layout() {
+        const isPhone = this.size === PHONE;
+        const count = this.drawers.length;
+        // Lecture, puis écriture : le navigateur ne calcule la page qu'une fois.
+        this.stage.hidden = false;
+        this.list.hidden = true;
+        // 4 tiroirs : deux sur deux, plutôt que trois et un.
+        this.place(Math.max(1, Math.min(count, isPhone || count === 4 ? 2 : 3)));
+        let tooLong = this.longDrawers();
+        // Un nom court tient toujours sur un tiroir de toute la largeur, au besoin coupé entre deux lettres.
+        if (isPhone && tooLong.length > 0 && tooLong.every(({ hasShortName }) => hasShortName)) {
+            this.place(1);
+            this.drawers.forEach(({ item, hasShortName }) => item.classList.toggle('breaks', hasShortName));
+            tooLong = this.longDrawers();
+        }
+        const useList = isPhone && tooLong.length > 0;
+        if (!isPhone) tooLong.forEach(({ item, hasShortName }) => item.classList.add('is-long', ...(hasShortName ? ['breaks'] : [])));
+        this.stage.hidden = useList;
+        this.list.hidden = !useList;
+        this.hoodButton.hidden = useList;
+        // Mettre en place n'est pas un mouvement : seuls le capot et la fin d'une rotation glissent.
+        this.stage.classList.remove('glides');
+        if (!useList) this.resetPose();
+    }
+
+    longDrawers() {
+        return this.drawers.filter(({ nameText }) => nameText.scrollWidth > nameText.clientWidth || nameText.scrollHeight > nameText.clientHeight + 2);
+    }
+
+    place(columns) {
         const size = this.size;
         const count = this.drawers.length;
         const isPhone = size === PHONE;
-        // 4 tiroirs : deux sur deux, plutôt que trois et un.
-        const columns = Math.max(1, Math.min(count, isPhone || count === 4 ? 2 : 3));
         const rowCount = Math.max(1, rows(count, columns));
         const height = count === 0 ? (isPhone ? 130 : 230) : 2 * size.edge + rowCount * (size.bay + size.rowGap) - size.rowGap;
         const width = (size.width - size.left - size.right - size.gap * (columns - 1)) / columns;
@@ -128,7 +156,7 @@ export default class Machine {
         this.scene.style.setProperty('--power-x', isPhone ? '12px' : '17px');
 
         this.drawers.forEach(({ item }, i) => {
-            item.classList.remove('is-long');
+            item.classList.remove('is-long', 'breaks');
             Object.assign(item.style, {
                 left: `${size.left + (i % columns) * (width + size.gap)}px`,
                 top: `${size.edge + Math.floor(i / columns) * (size.bay + size.rowGap)}px`,
@@ -136,19 +164,6 @@ export default class Machine {
                 height: `${size.bay}px`,
             });
         });
-
-        // Lecture, puis écriture : le navigateur ne calcule la page qu'une fois.
-        this.stage.hidden = false;
-        this.list.hidden = true;
-        const tooLong = this.drawers.filter(({ nameText }) => nameText.scrollWidth > nameText.clientWidth || nameText.scrollHeight > nameText.clientHeight + 2);
-        const useList = isPhone && tooLong.length > 0;
-        if (!isPhone) tooLong.forEach(({ item }) => item.classList.add('is-long'));
-        this.stage.hidden = useList;
-        this.list.hidden = !useList;
-        this.hoodButton.hidden = useList;
-        // Mettre en place n'est pas un mouvement : seuls le capot et la fin d'une rotation glissent.
-        this.stage.classList.remove('glides');
-        if (!useList) this.resetPose();
     }
 
     // La plus grande échelle qui tient dans la place disponible, sans dépasser celle de la maquette.
