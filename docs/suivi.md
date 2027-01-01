@@ -2,14 +2,17 @@
 
 ## État
 
-- Lots 0 à 5 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
-- Correction de l'état des conteneurs terminée, sur `feature/etat-conteneurs`, pas encore fusionnée.
-- Lot 6 terminé, sur `feature/symfony-7-4`, qui part de la correction. Pas encore fusionné.
+- Lots 0 à 6 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
+- Lot 7 en cours, en trois branches qui se suivent : `feature/postgresql`, `feature/etat-incus`, `feature/mise-en-ligne`.
+- Design : validé, sur `feature/design`, partie de `feature/etat-incus`. Relecture du code en cours.
+- Mise en ligne : en pause, commitée sur `feature/mise-en-ligne`. Son propre suivi dit où reprendre.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et valider les décisions D28 à D31. Ensuite seulement, le plan du lot 7.
+1. Vous relisez le code de `feature/design`.
+2. Une fois le design fusionné, mettre `feature/mise-en-ligne` à jour depuis `develop`. Ce fichier peut demander un choix : garder les lignes des deux côtés.
+3. Reprendre la mise en ligne : écrire `installer.sh`.
 
 ## Décisions
 
@@ -18,7 +21,7 @@ Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et va
 | N° | Décision | Raison | État | Lot |
 |---|---|---|---|---|
 | D1 | Claude Code écrit le code ; chaque rapport a une partie « À comprendre » | Avancer sans perdre l'apprentissage | Validée | 0 |
-| D2 | MySQL ou MariaDB, pas PostgreSQL | La migration existante est écrite pour MySQL | Validée | 0 |
+| D2 | MySQL ou MariaDB, pas PostgreSQL | La migration existante est écrite pour MySQL | Remplacée par D32 | 0 |
 | D3 | `ROLE_USER` consulte le monitoring ; comptes et journal réservés à `ROLE_ADMIN` | La page montre déjà ces chiffres à tout compte connecté | Validée | 1 |
 | D4 | Un compte se désactive, il ne se supprime pas | Le journal doit garder son auteur | Validée | 1 |
 | D5 | Trop d'essais : on ralentit, on ne verrouille plus automatiquement ; le verrou reste un geste d'administrateur | Sinon, un inconnu peut bloquer le seul administrateur | Validée | 1 |
@@ -43,10 +46,26 @@ Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et va
 | D25 | Un contrôle compte jusqu'au suivant, dix minutes au plus ; un échec isolé baisse la disponibilité sans être une panne | Ne jamais compter comme en ligne un temps que personne n'a regardé | Validée | 5 |
 | D26 | Un champ imprévu dans le fichier des services fait tout refuser | Il pourrait s'agir d'un secret recopié par erreur | Validée | 5 |
 | D27 | Le retour de la migration refuse d'effacer des sites enregistrés | L'ancienne version fonctionne avec ces tables en place | Validée | 5 |
-| D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Prise | 6 |
-| D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Prise | 6 |
-| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Prise | 6 |
-| D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Prise | 6 |
+| D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Validée | 6 |
+| D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Validée | 6 |
+| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Remplacée par D45 | 6 |
+| D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Validée | 6 |
+| D32 | PostgreSQL 17, en développement comme en ligne. Remplace D2 | Le serveur l'utilise déjà | Validée | 7 |
+| D33 | Les cinq anciennes migrations sont remplacées par une seule. Seule exception à la règle « une migration installée ne change jamais » | Aucune version n'a été installée | Validée | 7 |
+| D34 | L'adresse e-mail est enregistrée en minuscules. Le nom d'utilisateur garde ses majuscules, mais « Admin », « ADMIN » et « Ádmin » sont le même nom. La base le refuse aussi | PostgreSQL distingue les majuscules et les accents, MySQL non | Prise | 7 |
+| D35 | Le retour de la première migration refuse d'effacer une base qui contient des données | Revenir avant la première version n'a de sens que sur une base vide | Prise | 7 |
+| D36 | Une demande qui contient un octet nul est refusée (réponse 400) | PostgreSQL couperait le texte sans rien dire | Prise | 7 |
+| D37 | Le fichier des services passe en version 2, avec une liste « incus ». L'ancien format est refusé | Un format incompris ne doit jamais dire « En marche ». Rien n'est encore installé | Prise | 7 |
+| D38 | Un conteneur Incus en pause est « Arrêté » ; le nombre de redémarrages reste vide | Incus ne donne pas ce nombre | Prise | 7 |
+| D39 | Un état inconnu est gris, et non plus orange. Il reste compté comme un problème | Gris veut dire « on ne sait pas » ; jamais vert | Prise | Design |
+| D40 | Quand le serveur ne répond plus, tous les tiroirs et toutes les cartes deviennent gris | Un vert ancien serait faux | Prise | Design |
+| D41 | Jusqu'à 12 services, chaque tiroir garde sa place. Au-delà, les plus graves passent devant | Une panne se repère mieux quand les places ne changent pas | Prise | Design |
+| D42 | Les 30 jours d'une carte sont 30 tranches de 24 heures, comptées depuis maintenant. Gardées cinq minutes au plus, refaites à chaque nouveau contrôle | Même calcul que le pourcentage de la page « Sites » ; la page se met à jour toutes les 5 secondes | Prise | Design |
+| D43 | Le bouton « Actualiser » quitte l'accueil. Pause et la fréquence restent | Seuls ces deux réglages sont demandés ; « Reprendre » met à jour tout de suite | Validée | Design |
+| D44 | Le tableau des comptes passe de 12 à 8 colonnes, en réunissant des informations voisines | Rien n'est perdu, et il tient sans défilement | Validée | Design |
+| D45 | La page d'erreur est redessinée, en français, avec son propre style. Un test compare ses valeurs à celles de l'application. Remplace D30 | Elle doit s'afficher même si les fichiers compilés manquent | Prise | Design |
+| D46 | La police Figtree est copiée dans `public/fonts`, avec sa licence, sans nouvelle dépendance | Trois fichiers qui ne changent pas ; la page d'erreur en a besoin aussi | Prise | Design |
+| D47 | Le nom français d'une page vue est choisi à l'affichage du journal. La base garde le nom technique | Les anciennes lignes deviennent lisibles sans être modifiées | Prise | Design |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
@@ -60,3 +79,6 @@ Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et va
 - 31 décembre 2026, lot 5 : sites contrôlés par une commande, services lus dans un fichier écrit par le serveur, résumé sur le tableau de bord. Essayé avec un faux site local, sans site réel.
 - 31 décembre 2026, correction 0.6.1 : le script ne mélange plus les avertissements de Docker et ses réponses. Unité essayée avec un vrai systemd et un vrai Docker, dans une machine jetable.
 - 31 décembre 2026, lot 6 : Symfony 7.4, politique CSP et en-têtes de protection, Stimulus et Turbo retirés. Écrans comparés à ceux de la 6.4, en mode production.
+- 1er janvier 2027, lot 7, étape 1 (0.8.0) : PostgreSQL 17 remplace MariaDB. Différences de majuscules, d'accents, de tri et de dates après 2038 trouvées par des tests, puis corrigées.
+- 1er janvier 2027, lot 7, étape 2 (0.9.0) : conteneurs Incus suivis comme ceux de Docker. Essayé avec un vrai Incus 6.0.4 et un vrai systemd, dans une Debian 13 jetable.
+- 1er janvier 2027, design : accueil avec la machine en 3D, autres pages sobres dans le même style, menu en bas. Contrôlé dans Chrome en mode production à 360, 768, 1280 et 1920 pixels, sans essai sur un vrai téléphone.

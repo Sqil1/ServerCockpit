@@ -1,51 +1,40 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
-{% block title %}Services{% endblock %}
+{% block title %}Services et conteneurs{% endblock %}
+{% block heading %}Services et conteneurs{% endblock %}
+{% block subtitle %}{% if report.writtenAt %}État relevé le {{ report.writtenAt|date('d/m/Y à H:i') }}. {% endif %}<a href="{{ path('app_service_index') }}">Actualiser</a>{% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {{ include('header/header.html.twig') }}
-        <main class="container-user mt-4">
-            <div class="page-title">
-                <h1 class="text-center mb-4">Services du serveur</h1>
-                <div class="subtitle">
-                    {% if report.writtenAt %}État relevé le {{ report.writtenAt|date('d/m/Y à H:i') }}.{% endif %}
-                    <a href="{{ path('app_service_index') }}">Actualiser</a>
-                </div>
-            </div>
+{% block content %}
+    {% if report.problem %}
+        <div class="alert alert-danger" role="alert">État inconnu. {{ report.problem }}</div>
+    {% elseif report.services is empty %}
+        <div class="empty-state">
+            <p>Aucun service ni conteneur suivi. Cette page montre si les services et les conteneurs choisis sur le serveur sont en marche.</p>
+            <p>La liste se remplit sur le serveur, dans le fichier « services.list ».</p>
+        </div>
+    {% endif %}
 
-            {% if report.problem %}
-                <div class="alert alert-danger" role="alert">État inconnu. {{ report.problem }}</div>
-            {% elseif report.services is empty %}
-                <div class="empty-state">
-                    <p>Aucun service suivi. Cette page montre si les services et les conteneurs choisis sur le serveur sont en marche.</p>
-                    <p>La liste se remplit sur le serveur, dans le fichier « services.list ».</p>
-                </div>
-            {% endif %}
-
-            {% if report.services is not empty %}
-                <div class="user-table">
-                    <table class="table">
-                        <thead>
-                            <tr><th>Nom</th><th>Type</th><th>État</th><th>Démarré depuis</th><th>Redémarrages</th></tr>
-                        </thead>
-                        <tbody>
-                            {# Ce qui ne va pas d'abord. #}
-                            {% set order = {danger: 0, warning: 1, ok: 2} %}
-                            {% for service in report.services|sort((a, b) => order[a.state.tone] <=> order[b.state.tone]) %}
-                                <tr>
-                                    <td data-label="Nom"><span class="user-value">{{ service.name }}</span></td>
-                                    <td data-label="Type">{{ service.kind == 'docker' ? 'Conteneur' : 'Service' }}</td>
-                                    <td data-label="État">{{ include('components/_state.html.twig', {tone: service.state.tone, icon: service.state.icon, label: service.state.label}) }}</td>
-                                    <td data-label="Démarré depuis">{{ service.startedAt is null ? '-' : (now - service.startedAt)|duration }}</td>
-                                    <td data-label="Redémarrages">{{ service.restarts ?? '-' }}</td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
-            <p class="page-note">Lecture seule. « Redémarrages » compte ceux faits automatiquement après un arrêt imprévu.</p>
-        </main>
-    </div>
+    {% if report.services is not empty %}
+        <div class="user-table">
+            <table class="table">
+                <thead>
+                    <tr><th>Nom</th><th>Type</th><th>État</th><th>Démarré depuis</th><th>Redémarrages</th></tr>
+                </thead>
+                <tbody>
+                    {# Ce qui ne va pas d'abord. #}
+                    {% set order = {danger: 0, warning: 1, unknown: 1, ok: 2} %}
+                    {% for service in report.services|sort((a, b) => order[a.state.tone] <=> order[b.state.tone]) %}
+                        <tr id="{{ service.anchor }}">
+                            <td data-label="Nom"><span class="user-value">{{ service.name }}</span></td>
+                            <td data-label="Type">{{ service.kindLabel }}</td>
+                            <td data-label="État">{{ include('components/_state.html.twig', {tone: service.state.tone, icon: service.state.icon, label: service.state.label}) }}</td>
+                            <td data-label="Démarré depuis">{{ service.startedAt is null ? '-' : (now - service.startedAt)|duration }}</td>
+                            <td data-label="Redémarrages">{{ service.restarts ?? '-' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+    <p class="page-note">Lecture seule. « Redémarrages » compte ceux faits automatiquement après un arrêt imprévu. Incus ne donne pas ce nombre.</p>
 {% endblock %}

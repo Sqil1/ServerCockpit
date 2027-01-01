@@ -17,6 +17,8 @@ final class ServiceStatusReaderTest extends TestCase
     private const NGINX = ['name' => 'nginx.service', 'state' => 'running', 'startedAt' => 1_799_990_000, 'restarts' => 0];
     private const WEB = ['name' => 'web-fictif', 'state' => 'failed', 'startedAt' => null, 'restarts' => 4];
 
+    private const INSTANCE = ['name' => 'instance-fictive', 'state' => 'stopped', 'startedAt' => null, 'restarts' => null];
+
     private string $file;
 
     protected function setUp(): void
@@ -36,7 +38,7 @@ final class ServiceStatusReaderTest extends TestCase
         self::assertNull($report->problem);
         self::assertSame(self::NOW - 60, $report->writtenAt);
         self::assertSame(
-            [['systemd', 'nginx.service', ServiceState::Running, 1_799_990_000, 0], ['docker', 'web-fictif', ServiceState::Failed, null, 4]],
+            [['systemd', 'nginx.service', ServiceState::Running, 1_799_990_000, 0], ['docker', 'web-fictif', ServiceState::Failed, null, 4], ['incus', 'instance-fictive', ServiceState::Stopped, null, null]],
             array_map(static fn (ServiceStatus $s): array => [$s->kind, $s->name, $s->state, $s->startedAt, $s->restarts], $report->services),
         );
     }
@@ -47,7 +49,7 @@ final class ServiceStatusReaderTest extends TestCase
 
         $report = $this->read(self::content(['writtenAt' => self::NOW - 181]));
         self::assertNotNull($report->problem);
-        self::assertCount(2, $report->services, 'Les noms restent utiles.');
+        self::assertCount(3, $report->services, 'Les noms restent utiles.');
         foreach ($report->services as $service) {
             self::assertSame([ServiceState::Unknown, null, null], [$service->state, $service->startedAt, $service->restarts]);
         }
@@ -63,11 +65,11 @@ final class ServiceStatusReaderTest extends TestCase
         yield 'à moitié écrit' => [substr(self::content(), 0, 60)];
         yield 'autre contenu' => ['"bonjour"'];
         yield 'trop gros' => [self::content().str_repeat(' ', 300_000)];
-        yield 'autre version' => [self::content(['version' => 2])];
+        yield 'autre version' => [self::content(['version' => 1])];
         yield 'daté du futur' => [self::content(['writtenAt' => self::NOW + 61])];
         yield 'date en texte' => [self::content(['writtenAt' => 'hier'])];
         yield 'champ en trop' => [self::content(['cle' => 'x'])];
-        yield 'liste absente' => [(string) json_encode(['version' => 1, 'writtenAt' => self::NOW, 'systemd' => []])];
+        yield 'liste absente' => [(string) json_encode(['version' => 2, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => []])];
         foreach ([
             'état inventé' => ['state' => 'parfait'],
             'nom avec balise' => ['name' => '<b>nginx</b>'],
@@ -97,7 +99,7 @@ final class ServiceStatusReaderTest extends TestCase
      */
     private static function content(array $changes = []): string
     {
-        return (string) json_encode($changes + ['version' => 1, 'writtenAt' => self::NOW - 60, 'systemd' => [self::NGINX], 'docker' => [self::WEB]]);
+        return (string) json_encode($changes + ['version' => 2, 'writtenAt' => self::NOW - 60, 'systemd' => [self::NGINX], 'docker' => [self::WEB], 'incus' => [self::INSTANCE]]);
     }
 
     private function read(?string $content): \App\ServerService\ServiceReport

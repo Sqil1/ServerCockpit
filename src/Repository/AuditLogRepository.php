@@ -107,7 +107,7 @@ class AuditLogRepository extends ServiceEntityRepository
 
         do {
             $deleted = (int) $this->getEntityManager()->getConnection()->executeStatement(
-                'DELETE FROM audit_log WHERE '.$this->purgeCondition($pageViews).' LIMIT '.self::PURGE_BATCH,
+                'DELETE FROM audit_log WHERE id IN (SELECT id FROM audit_log WHERE '.$this->purgeCondition($pageViews).' LIMIT '.self::PURGE_BATCH.')',
                 $this->purgeParameters($limit),
                 ['limit' => Types::DATETIME_IMMUTABLE],
             );

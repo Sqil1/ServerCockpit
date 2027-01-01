@@ -1,0 +1,104 @@
+// Le seul endroit où l'on choisit une couleur, une taille de texte ou un espace.
+// public/error.css recopie les quelques valeurs dont la page d'erreur a besoin : un test vérifie qu'elles sont égales.
+:root {
+  // Fonds
+  --bg-light: #34373d;
+  --bg: #1b1d20;
+  --bg-dark: #101113;
+  --bar: #0a0b0c;
+  --panel: #24262a;
+  --panel-light: #2b2e34;
+  --panel-dark: #202226;
+  --field: #141518;
+  --line: #50555f;
+  --line-field: #7b828e;
+  --track: #43474f;
+
+  // Textes
+  --text: #f3f4f6;
+  --text-soft: #d3d6dc;
+  --text-menu: #c3c7cf;
+  --text-on-light: #15161a;
+  --white: #ffffff;
+
+  // États : une couleur de signe, et une couleur de texte assez claire pour se lire sur un fond sombre
+  --ok: #54e08c;
+  --ok-text: #7eeaa9;
+  --ok-bar: #3fae72;
+  --warning: #ffb340;
+  --warning-text: #ffc978;
+  --danger: #ff5147;
+  --danger-text: #ffa39c;
+  --danger-edge: #ff9a92;
+  --danger-glow: #ff514766;
+  --danger-top: #b8332a;
+  --danger-bottom: #8f231c;
+  --danger-bar: #e58a82;
+  --danger-bar-failure: #ffd08a;
+  --unknown: #9aa1ad;
+  --unknown-text: #c3c7cf;
+
+  // Mesures
+  --measure: #5b8fe0;
+  --measure-line: #8db8ff;
+  --core-low: #2c4166;
+  --core-mid: #3d6fb8;
+  --core-high: #b94e16;
+  --core-edge: #6f86ad;
+  --core-glow: #ff7a2e;
+
+  // Métal de la machine
+  --metal-1: #8a919d;
+  --metal-2: #6c727d;
+  --metal-3: #5b616b;
+  --metal-4: #43474f;
+  --metal-5: #2f3238;
+  --metal-6: #202226;
+  --metal-7: #1a1b1e;
+  --metal-8: #0c0d0f;
+  --metal-mark: #aab0bb;
+  --board: #16211d;
+  --board-trace: #2f5a49;
+  --cpu-plate-1: #aeb4bf;
+  --cpu-plate-2: #6d737e;
+  --power-glow: #b9d5ff;
+
+  // Lettres
+  --font: 'Figtree', system-ui, sans-serif;
+  --text-base: 1rem;
+  --text-medium: 1.0625rem;
+  --text-large: 1.125rem;
+  --text-value: 1.3125rem;
+  --text-card: 1.4375rem;
+  --text-title: 1.625rem;
+  --text-page: 2rem;
+  --text-number: 8rem;
+  --text-unit: 2.125rem;
+
+  // Espaces
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 14px;
+  --space-4: 20px;
+  --space-5: 32px;
+  --side: 32px;
+  --radius-small: 4px;
+  --radius: 8px;
+  --radius-large: 12px;
+  --radius-pill: 24px;
+  --touch: 44px;
+  --menu-height: 86px;
+
+  // Mouvements
+  --glide: 0.9s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+// Téléphone
+@media (max-width: 599px) {
+  :root {
+    --text-number: 6rem;
+    --text-page: 1.75rem;
+    --side: 16px;
+    --menu-height: 70px;
+  }
+}

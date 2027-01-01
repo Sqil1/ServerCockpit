@@ -1,5 +1,6 @@
-# Services et conteneurs montrés par ServerCockpit. Un par ligne : « systemd » ou « docker », puis le nom exact.
+# Services et conteneurs montrés par ServerCockpit. Un par ligne : « systemd », « docker » ou « incus », puis le nom exact.
 # Rien d'autre que ces noms n'est jamais lu.
 systemd nginx.service
 systemd cron.service
 docker exemple-web
+incus exemple-application

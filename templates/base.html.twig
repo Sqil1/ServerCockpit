@@ -3,6 +3,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#101113">
         <title>{% block title %}Accueil{% endblock %} - ServerCockpit</title>
         <link rel="icon" href="{{ asset('build/logo.svg') }}" type="image/svg+xml">
         {% block stylesheets %}
@@ -12,7 +13,7 @@
             {{ encore_entry_script_tags('app') }}
         {% endblock %}
     </head>
-    <body>
+    <body class="{% block body_class %}{% endblock %}">
         {% block body %}{% endblock %}
     </body>
 </html>

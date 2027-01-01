@@ -136,7 +136,7 @@ final class UserFormTest extends FunctionalTestCase
     {
         yield 'actif' => ['Actif', [self::ADMIN, self::USER]];
         yield 'inactif' => ['Inactif', ['parti@example.com']];
-        yield 'tous' => ['Tous les statuts', [self::ADMIN, 'parti@example.com', self::USER]];
+        yield 'tous' => ['Tous les états', [self::ADMIN, 'parti@example.com', self::USER]];
     }
 
     /**

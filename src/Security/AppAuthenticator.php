@@ -110,7 +110,7 @@ class AppAuthenticator extends AbstractLoginFormAuthenticator
     private function readEmail(Request $request): string
     {
         // Des octets invalides feraient échouer la recherche en base.
-        return strtolower(trim(mb_scrub($request->request->getString('_username'), 'UTF-8')));
+        return mb_strtolower(trim(mb_scrub($request->request->getString('_username'), 'UTF-8')), 'UTF-8');
     }
 
     protected function getLoginUrl(Request $request): string

@@ -1,170 +1,168 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 {% import 'dashboard/_macros.html.twig' as ui %}
 
-{% block title %}Tableau de bord{% endblock %}
+{# Tout ce qui est écrit ici se lit sans JavaScript. Le script remplace la liste des services par la machine,
+   replie « Toutes les mesures », puis met les chiffres à jour. #}
+
+{% block title %}Système{% endblock %}
+{% block body_class %}is-dashboard{% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
     {{ encore_entry_script_tags('dashboard') }}
 {% endblock %}
 
-{% block body %}
-    <div class="dashboard">
-        {{ include('header/header.html.twig') }}
+{% block head_left %}
+    <p class="host"{{ blocks.system.status != 'ok' ? ' hidden' }}><strong data-field="hostname">{{ blocks.system.data.hostname ?? '' }}</strong>, en marche depuis <span data-field="uptime">{{ ui.uptime(blocks.system.data.uptime ?? '0 j 0') }}</span></p>
+{% endblock %}
+{% block head_center %}<p class="clock"><span class="visually-hidden">Heure : </span><time id="clock">{{ 'now'|date('H:i') }}</time></p>{% endblock %}
 
-        <main class="dashboard-main" data-monitoring-url="{{ path('dashboard_api_system_stats') }}">
-            <div class="container">
-                <div class="page-header">
-                    <h1>
-                        <i class="fas fa-tachometer-alt" aria-hidden="true"></i>
-                        Tableau de bord
-                    </h1>
-                    <p>État du serveur {{ blocks.system.data.hostname ?? '' }}</p>
+{% block main %}
+    <main class="cockpit" data-monitoring-url="{{ path('dashboard_api_system_stats') }}" data-initial="{{ {blocks: blocks, overview: overview}|json_encode }}">
+        <h1 class="visually-hidden">Tableau de bord</h1>
+        <p id="monitoring-error" class="alert alert-danger" role="alert" hidden></p>
+
+        <section id="overview" class="overview" aria-labelledby="overview-title">
+            {% set count = overview.problems|length %}
+            <h2 id="overview-title" aria-live="polite">{{ count == 0 ? 'Tout va bien' : (count == 1 ? '1 problème' : count ~ ' problèmes') }}</h2>
+            <ul class="problems" data-list="first">
+                {% for problem in overview.problems|slice(0, 5) %}{{ include('dashboard/_problem.html.twig') }}{% endfor %}
+            </ul>
+            <details class="more-problems"{{ count <= 5 ? ' hidden' }}>
+                <summary>et {{ max(0, count - 5) }} {{ count == 6 ? 'autre' : 'autres' }}</summary>
+                <ul class="problems" data-list="others">
+                    {% for problem in overview.problems|slice(5) %}{{ include('dashboard/_problem.html.twig') }}{% endfor %}
+                </ul>
+            </details>
+            <template data-template="problem">{{ include('dashboard/_problem.html.twig', {problem: {tone: '', url: '', title: '', detail: ''}}) }}</template>
+            <p class="overview-summary"><span data-field="sites">{{ overview.sites }}</span> <span data-field="services">{{ overview.services }}</span></p>
+        </section>
+
+        <section class="measures" aria-label="Mesures">
+            {% set cpu = blocks.cpu %}
+            <div class="cpu" data-live="cpu" data-status="{{ cpu.status }}">
+                <p class="cpu-number"><span data-field="total">{{ cpu.status == 'ok' ? cpu.data.total|round : '–' }}</span><small> %</small></p>
+                <h2>Processeur</h2>
+                <div class="curve" id="cpu-curve" hidden>
+                    <svg viewBox="0 0 230 54" preserveAspectRatio="none" role="img" aria-labelledby="curve-text"><path class="curve-area"/><path class="curve-line"/></svg>
                 </div>
-
-                <div id="monitoring-error" class="alert alert-danger" role="alert" hidden></div>
-
-                <section id="overview" class="overview" aria-labelledby="overview-title">
-                    <h2 id="overview-title">Sites et services</h2>
-                    <p data-field="none"{{ overview.problems is not empty ? ' hidden' }}>Aucun problème relevé.</p>
-                    <ul data-list>
-                        {% for problem in overview.problems %}
-                            {{ include('dashboard/_problem.html.twig') }}
-                        {% endfor %}
-                    </ul>
-                    <template>{{ include('dashboard/_problem.html.twig', {problem: {tone: 'neutral', icon: '', state: '', url: '', name: '', kind: '', detail: ''}}) }}</template>
-                    <p>
-                        <a class="table-link" href="{{ path('app_site_index') }}" data-field="sites">{{ overview.sites }}</a>
-                        <a class="table-link" href="{{ path('app_service_index') }}" data-field="services">{{ overview.services }}</a>
-                    </p>
-                </section>
-
-                <div class="monitoring-controls">
-                    <button type="button" id="toggle-monitoring" class="btn btn-warning">
-                        <i class="fas fa-pause" aria-hidden="true"></i> Pause
-                    </button>
-                    <button type="button" id="manual-refresh" class="btn btn-primary">
-                        <i class="fas fa-sync-alt" aria-hidden="true"></i> Actualiser
-                    </button>
-                    <select id="refresh-interval" class="form-select" aria-label="Fréquence de mise à jour">
-                        <option value="5" selected>Toutes les 5 secondes</option>
-                        <option value="10">Toutes les 10 secondes</option>
-                        <option value="30">Toutes les 30 secondes</option>
-                    </select>
-                    <span class="last-update">
-                        Dernière mise à jour : <span id="last-refresh"></span>
-                    </span>
-                </div>
-
-                <div class="monitoring-widgets">
-                    {% set block = blocks.cpu %}
-                    <section class="widget" data-block="cpu" data-status="{{ block.status }}">
-                        <div class="widget-header"><h2><i class="fas fa-microchip" aria-hidden="true"></i> Processeur</h2></div>
-                        <div class="widget-content">
-                            {{ ui.message(block.status) }}
-                            <div class="widget-values"{{ block.status != 'ok' ? ' hidden' }}>
-                                {% set total = block.data.total ?? 0 %}
-                                <div class="cpu-global">
-                                    <div class="d-flex justify-content-between mb-1">
-                                        <strong>Utilisation globale</strong>
-                                        <strong data-field="total">{{ ui.percent(total) }}</strong>
-                                    </div>
-                                    {{ ui.bar('total', total, 'Utilisation du processeur', 'bg-primary', 'lg') }}
-                                </div>
-                                <button type="button" class="btn-accordion" id="toggle-cpu-details" aria-expanded="false" aria-controls="cpu-details">
-                                    <i class="fas fa-chevron-down" aria-hidden="true"></i> Détail par cœur
-                                </button>
-                                <div id="cpu-details" class="cpu-details" hidden>
-                                    <div data-list>
-                                        {% for core in block.data.cores ?? [] %}
-                                            {{ include('dashboard/_core.html.twig', core) }}
-                                        {% endfor %}
-                                    </div>
-                                    <template>{{ include('dashboard/_core.html.twig', {name: '', percentage: 0}) }}</template>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    {% for name, widget in {
-                        memory: {title: 'Mémoire vive', icon: 'fa-memory', tone: 'bg-success', label: 'Utilisation de la mémoire', lines: {used: 'Utilisée', available: 'Disponible', total: 'Totale'}},
-                        disk: {title: 'Espace disque', icon: 'fa-hdd', tone: 'bg-info', label: 'Utilisation du disque', lines: {used: 'Utilisé', free: 'Libre', total: 'Total'}},
-                    } %}
-                        {% set block = blocks[name] %}
-                        <section class="widget" data-block="{{ name }}" data-status="{{ block.status }}">
-                            <div class="widget-header"><h2><i class="fas {{ widget.icon }}" aria-hidden="true"></i> {{ widget.title }}</h2></div>
-                            <div class="widget-content">
-                                {{ ui.message(block.status) }}
-                                <div class="widget-values"{{ block.status != 'ok' ? ' hidden' }}>
-                                    {% set percentage = block.data.percentage ?? 0 %}
-                                    <div class="cpu-global">
-                                        <div class="d-flex justify-content-between mb-1">
-                                            <strong>Utilisation</strong>
-                                            <strong data-field="percentage">{{ ui.percent(percentage) }}</strong>
-                                        </div>
-                                        {{ ui.bar('percentage', percentage, widget.label, widget.tone, 'lg') }}
-                                    </div>
-                                    {% for field, label in widget.lines %}
-                                        <div>{{ label }} : <span data-field="{{ field }}">{{ block.data.formatted[field] ?? '' }}</span></div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                        </section>
-                    {% endfor %}
-
-                    {% set block = blocks.network %}
-                    <section class="widget" data-block="network" data-status="{{ block.status }}">
-                        <div class="widget-header"><h2><i class="fas fa-network-wired" aria-hidden="true"></i> Réseau</h2></div>
-                        <div class="widget-content">
-                            {{ ui.message(block.status) }}
-                            <div class="widget-values"{{ block.status != 'ok' ? ' hidden' }}>
-                                <div data-list>
-                                    {% for interface in block.data ?? [] %}
-                                        {{ include('dashboard/_interface.html.twig', interface) }}
-                                    {% endfor %}
-                                </div>
-                                <template>{{ include('dashboard/_interface.html.twig', {name: '', received: '', sent: ''}) }}</template>
-                            </div>
-                        </div>
-                    </section>
-
-                    {% set block = blocks.system %}
-                    <section class="widget" data-block="system" data-status="{{ block.status }}">
-                        <div class="widget-header"><h2><i class="fas fa-info-circle" aria-hidden="true"></i> Système</h2></div>
-                        <div class="widget-content">
-                            {{ ui.message(block.status) }}
-                            <div class="widget-values"{{ block.status != 'ok' ? ' hidden' }}>
-                                {% for field, label in {hostname: 'Serveur', os: 'Système', architecture: 'Architecture', kernel: 'Noyau', cpu_cores: 'Cœurs', php_version: 'PHP', uptime: 'Allumé depuis'} %}
-                                    <div><strong>{{ label }} :</strong> <span data-field="{{ field }}">{{ block.data[field] ?? '' }}</span></div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </section>
-
-                    {% set block = blocks.load %}
-                    <section class="widget" data-block="load" data-status="{{ block.status }}">
-                        <div class="widget-header"><h2><i class="fas fa-chart-area" aria-hidden="true"></i> Charge du système</h2></div>
-                        <div class="widget-content">
-                            {{ ui.message(block.status) }}
-                            <div class="widget-values"{{ block.status != 'ok' ? ' hidden' }}>
-                                {% for field, label in {load1: '1 minute', load5: '5 minutes', load15: '15 minutes'} %}
-                                    {% set percentage = block.data[field ~ '_percent'] ?? 0 %}
-                                    <div class="load-item mb-2">
-                                        <div class="d-flex justify-content-between">
-                                            <span>{{ label }}</span>
-                                            <strong data-field="{{ field }}">{{ (block.data[field] ?? 0)|number_format(2, ',', ' ') }} ({{ ui.percent(percentage) }})</strong>
-                                        </div>
-                                        {{ ui.bar(field, percentage, 'Charge sur ' ~ label, 'bg-success', 'sm') }}
-                                    </div>
-                                {% endfor %}
-                                <div class="mt-3 pt-3 border-top">
-                                    <small>Processus actifs : <span data-field="processes">{{ block.data.running_processes ?? 0 }} / {{ block.data.total_processes ?? 0 }}</span></small>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
+                <p id="curve-text" class="curve-text">{{ cpu.status == 'unavailable' ? 'Mesure indisponible' : (cpu.status == 'waiting' ? 'Première mesure en cours...') }}</p>
+                {% if cpu.status == 'waiting' %}<noscript><p class="curve-text">Le processeur et le réseau se mesurent entre deux affichages : rechargez la page dans quelques secondes.</p></noscript>{% endif %}
+            </div>
+            <div class="levels">
+                {% for name, label in {memory: 'Mémoire', disk: 'Disque'} %}
+                    {% set value = blocks[name].data.percentage ?? 0 %}
+                    <div data-live="{{ name }}" data-status="{{ blocks[name].status }}">
+                        <p class="level-line"><span>{{ label }}</span> <strong data-field="value">{{ blocks[name].status == 'ok' ? value|round ~ ' %' : 'Indisponible' }}</strong></p>
+                        {{ ui.level(name, value, label) }}
+                    </div>
+                {% endfor %}
+                {% set load = blocks.load.data ?? {} %}
+                <div data-live="load" data-status="{{ blocks.load.status }}">
+                    <p class="level-line"><span>Charge</span> <strong data-field="value">{{ blocks.load.status == 'ok' ? load.load1|number_format(1, ',', ' ') ~ (blocks.system.status == 'ok' ? ' sur ' ~ blocks.system.data.cpu_cores) : 'Indisponible' }}</strong></p>
+                    {{ ui.level('load', load.load1_percent ?? 0, 'Charge sur 1 minute') }}
                 </div>
             </div>
-        </main>
-    </div>
+        </section>
+
+        <section class="server" id="server" aria-label="Services et conteneurs">
+            <div class="machine-stage" id="machine" role="group" aria-label="La machine. Flèches gauche et droite pour la tourner." tabindex="0" hidden>
+                {{ include('machine/_machine.html.twig') }}
+            </div>
+            <div class="service-list" id="service-list">
+                <ul>
+                    {% for drawer in overview.drawers %}{{ include('dashboard/_drawer.html.twig') }}{% endfor %}
+                </ul>
+                <template data-template="drawer">{{ include('dashboard/_drawer.html.twig', {drawer: {tone: '', url: '', name: '', state: ''}}) }}</template>
+                <p data-field="message"{{ overview.drawers is not empty ? ' hidden' }}>{{ overview.servicesProblem ? 'État des services inconnu.' : 'Aucun service suivi.' }} <a href="{{ path('app_service_index') }}" data-field="message-link">{{ overview.servicesProblem ? 'Voir pourquoi' : 'En ajouter' }}</a></p>
+            </div>
+            <div class="server-actions">
+                <button type="button" class="btn btn-primary btn-pill" id="hood" aria-expanded="false" aria-controls="machine-board" hidden>Ouvrir le capot</button>
+                <a id="other-drawers" href="{{ path('app_service_index') }}"{{ overview.otherDrawers == 0 ? ' hidden' }}>et {{ overview.otherDrawers }} {{ overview.otherDrawers == 1 ? 'autre' : 'autres' }}</a>
+            </div>
+        </section>
+
+        <section class="sites" id="sites" aria-label="Sites">
+            <div class="cards" data-list="cards">
+                {% for card in overview.cards %}{{ include('dashboard/_card.html.twig') }}{% endfor %}
+            </div>
+            <template data-template="card">{{ include('dashboard/_card.html.twig', {card: {tone: '', url: '', name: '', state: '', rate: '', period: '', daysText: '', days: []}}) }}</template>
+            <p class="no-site"{{ overview.cards is not empty ? ' hidden' }}>Aucun site suivi.
+                {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_site_new') }}">Ajouter un site</a>{% else %}Un administrateur peut en ajouter.{% endif %}
+            </p>
+        </section>
+
+        <section class="follow" aria-label="Suivi et détail">
+            <p class="follow-network" data-field="network" hidden></p>
+            <div class="follow-controls" id="controls" hidden>
+                <span id="last-refresh"></span>
+                <button type="button" id="toggle-monitoring" class="btn-quiet">Pause</button>
+                <select id="refresh-interval" class="select-quiet" aria-label="Fréquence de mise à jour">
+                    <option value="5" selected>Toutes les 5 secondes</option>
+                    <option value="10">Toutes les 10 secondes</option>
+                    <option value="30">Toutes les 30 secondes</option>
+                </select>
+            </div>
+            <details class="all-measures" id="all-measures" open>
+                <summary>Toutes les mesures</summary>
+                <div class="all-measures-grid">
+                    {% set block = blocks.cpu %}
+                    <section data-block="cpu" data-status="{{ block.status }}">
+                        <h3>Cœurs du processeur</h3>
+                        {{ ui.message(block.status) }}
+                        <dl data-values data-list{{ block.status != 'ok' ? ' hidden' }}>
+                            {% for core in block.data.cores ?? [] %}<div><dt>{{ core.name }}</dt><dd>{{ ui.percent(core.percentage) }}</dd></div>{% endfor %}
+                        </dl>
+                    </section>
+                    {% for name, widget in {
+                        memory: {title: 'Mémoire', lines: {used: 'Utilisée', available: 'Disponible', total: 'Totale'}},
+                        disk: {title: 'Disque', lines: {used: 'Utilisé', free: 'Libre', total: 'Total'}},
+                    } %}
+                        {% set block = blocks[name] %}
+                        <section data-block="{{ name }}" data-status="{{ block.status }}">
+                            <h3>{{ widget.title }}</h3>
+                            {{ ui.message(block.status) }}
+                            <dl data-values{{ block.status != 'ok' ? ' hidden' }}>
+                                <div><dt>Utilisation</dt><dd data-field="percentage">{{ ui.percent(block.data.percentage ?? 0) }}</dd></div>
+                                {% for field, label in widget.lines %}
+                                    <div><dt>{{ label }}</dt><dd data-field="{{ field }}">{{ block.data.formatted[field] ?? '' }}</dd></div>
+                                {% endfor %}
+                            </dl>
+                        </section>
+                    {% endfor %}
+                    {% set block = blocks.load %}
+                    <section data-block="load" data-status="{{ block.status }}">
+                        <h3>Charge</h3>
+                        {{ ui.message(block.status) }}
+                        <dl data-values{{ block.status != 'ok' ? ' hidden' }}>
+                            {% for field, label in {load1: '1 minute', load5: '5 minutes', load15: '15 minutes'} %}
+                                <div><dt>{{ label }}</dt><dd data-field="{{ field }}">{{ (block.data[field] ?? 0)|number_format(2, ',', ' ') }} ({{ ui.percent(block.data[field ~ '_percent'] ?? 0) }})</dd></div>
+                            {% endfor %}
+                            <div><dt>Processus actifs</dt><dd data-field="processes">{{ block.data.running_processes ?? 0 }} / {{ block.data.total_processes ?? 0 }}</dd></div>
+                        </dl>
+                    </section>
+                    {% set block = blocks.network %}
+                    <section data-block="network" data-status="{{ block.status }}">
+                        <h3>Réseau, reçu et envoyé</h3>
+                        {{ ui.message(block.status) }}
+                        <dl data-values data-list{{ block.status != 'ok' ? ' hidden' }}>
+                            {% for interface in block.data ?? [] %}<div><dt>{{ interface.name }}</dt><dd>{{ interface.received }}, {{ interface.sent }}</dd></div>{% endfor %}
+                        </dl>
+                    </section>
+                    {% set block = blocks.system %}
+                    <section data-block="system" data-status="{{ block.status }}">
+                        <h3>Système</h3>
+                        {{ ui.message(block.status) }}
+                        <dl data-values{{ block.status != 'ok' ? ' hidden' }}>
+                            {% for field, label in {hostname: 'Serveur', os: 'Système', architecture: 'Architecture', kernel: 'Noyau', cpu_cores: 'Cœurs', php_version: 'PHP', uptime: 'En marche depuis'} %}
+                                <div><dt>{{ label }}</dt><dd data-field="{{ field }}">{{ block.data[field] ?? '' }}</dd></div>
+                            {% endfor %}
+                        </dl>
+                    </section>
+                </div>
+            </details>
+        </section>
+    </main>
 {% endblock %}
+
+{% block bottom_bar %}<p class="bar-network" data-field="network" hidden></p>{% endblock %}

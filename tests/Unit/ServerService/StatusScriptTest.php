@@ -13,7 +13,7 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 /**
- * Lance le vrai script du serveur avec de faux « systemctl » et « docker ».
+ * Lance le vrai script du serveur avec de faux « systemctl », « docker » et « incus ».
  */
 final class StatusScriptTest extends TestCase
 {
@@ -68,6 +68,28 @@ final class StatusScriptTest extends TestCase
               *) echo 'Cannot connect to the Docker daemon' >&2; exit 1 ;;
             esac
             SH);
+        $this->tool('incus', <<<'SH'
+            # Comme le vrai outil : il veut un dossier où écrire ses réglages.
+            [ -w "${INCUS_CONF:-/nonexistent}" ] || { echo 'Error: Failed to create config directory' >&2; exit 1; }
+            [ "$1" = query ] && [ "$#" -eq 2 ] || { echo 'appel imprévu' >&2; exit 1; }
+            # Réponse relevée sur Incus 6.0.4. Les noms d'interface sont choisis dans le conteneur.
+            answer() { printf '{\n\t"cpu": {\n\t\t"usage": 1\n\t},\n\t"disk": null,\n\t"network": {\n\t\t"eth0": {\n\t\t\t"status": "Stopped",\n\t\t\t"state": "up"\n\t\t}\n\t},\n\t"pid": 1,\n\t"started_at": "%s",\n\t"status": "%s",\n\t"status_code": 103\n}\n' "$2" "$1"; }
+            case "$2" in
+              local:/1.0/instances/web-incus/state) answer Running 2026-01-02T03:04:05.123456789Z ;;
+              local:/1.0/instances/arretee/state) answer Stopped 0001-01-01T00:00:00Z ;;
+              local:/1.0/instances/gelee/state) answer Frozen 2026-01-02T03:04:05Z ;;
+              local:/1.0/instances/cassee/state) answer Error 0001-01-01T00:00:00Z ;;
+              local:/1.0/instances/sans-date/state) printf '{\n\t"status": "Running"\n}\n' ;;
+              local:/1.0/instances/bavarde/state) echo 'If this is your first time running Incus' >&2; answer Running 2026-01-02T03:04:05Z ;;
+              local:/1.0/instances/absente/state) echo 'Error: Failed to fetch instance "absente" in project "default": Instance not found' >&2; exit 1 ;;
+              local:/1.0/instances/presque-absente/state) echo 'Error: Failed to fetch instance "autre" in project "default": Instance not found' >&2; exit 1 ;;
+              local:/1.0/instances/vide/state) ;;
+              local:/1.0/instances/imprevue/state) answer Rayonnante 2026-01-02T03:04:05Z ;;
+              local:/1.0/instances/en-ligne/state) echo '{"status": "Running"}' ;;
+              local:/1.0/instances/double/state) printf '{\n\t"status": "Running",\n\t"status": "Stopped"\n}\n' ;;
+              *) echo 'Error: Get "http://unix.socket/1.0": connect: no such file or directory' >&2; exit 1 ;;
+            esac
+            SH);
     }
 
     protected function tearDown(): void
@@ -107,6 +129,19 @@ final class StatusScriptTest extends TestCase
             docker sans-date
             docker autre-sante
             docker refus
+            incus web-incus
+            incus arretee
+            incus gelee
+            incus cassee
+            incus sans-date
+            incus bavarde
+            incus absente
+            incus presque-absente
+            incus vide
+            incus imprevue
+            incus en-ligne
+            incus double
+            incus coupee
             TXT);
         self::assertSame(0, $process->getExitCode(), $process->getErrorOutput());
 
@@ -148,13 +183,27 @@ final class StatusScriptTest extends TestCase
             ['sans-date', ServiceState::Unknown, null, null],
             ['autre-sante', ServiceState::Unknown, null, null],
             ['refus', ServiceState::Unknown, null, null],
+            ['web-incus', ServiceState::Running, $start, null],
+            ['arretee', ServiceState::Stopped, null, null],
+            ['gelee', ServiceState::Stopped, null, null],
+            ['cassee', ServiceState::Failed, null, null],
+            ['sans-date', ServiceState::Running, null, null],
+            ['bavarde', ServiceState::Running, $start, null],
+            ['absente', ServiceState::Missing, null, null],
+            // La réponse parle d'une autre instance.
+            ['presque-absente', ServiceState::Unknown, null, null],
+            ['vide', ServiceState::Unknown, null, null],
+            ['imprevue', ServiceState::Unknown, null, null],
+            ['en-ligne', ServiceState::Unknown, null, null],
+            ['double', ServiceState::Unknown, null, null],
+            ['coupee', ServiceState::Unknown, null, null],
         ], array_map(static fn (ServiceStatus $s): array => [$s->name, $s->state, $s->startedAt, $s->restarts], $report->services));
     }
 
     public function testABadListWritesNothing(): void
     {
         file_put_contents($this->dir.'/out/services.json', 'ancien');
-        foreach (['systemd --all', 'docker a;b', 'systemd $(id)', 'cron tache', 'docker', 'docker web-fictif autre', 'docker web"fictif', 'systemd ../../etc'] as $line) {
+        foreach (['systemd --all', 'docker a;b', 'systemd $(id)', 'cron tache', 'docker', 'docker web-fictif autre', 'docker web"fictif', 'systemd ../../etc', 'incus', 'incus a/b', 'incus ../autre', 'incus a?project=x', 'incus --all', 'incus web-incus autre'] as $line) {
             $process = $this->runScript($line);
             self::assertNotSame(0, $process->getExitCode(), $line);
             self::assertStringContainsString('ligne 1', $process->getErrorOutput(), $line);
@@ -170,13 +219,28 @@ final class StatusScriptTest extends TestCase
         self::assertSame([], $report->services);
     }
 
+    public function testDockerAndIncusAreNotRequired(): void
+    {
+        // Un outil absent et un outil jamais appelé : seuls les noms de la liste comptent.
+        $this->tool('docker', 'echo appelé >> "$(dirname "$0")/appels"');
+        $this->tool('incus', 'echo appelé >> "$(dirname "$0")/appels"');
+        self::assertSame(0, $this->runScript('systemd nginx.service')->getExitCode());
+        self::assertFileDoesNotExist($this->dir.'/appels');
+
+        unlink($this->dir.'/docker');
+        unlink($this->dir.'/incus');
+        self::assertSame(0, $this->runScript("docker web-fictif\nincus web-incus")->getExitCode());
+        $report = (new ServiceStatusReader($this->dir.'/out/services.json', new NativeClock()))->read();
+        self::assertSame([ServiceState::Unknown, ServiceState::Unknown], array_map(static fn (ServiceStatus $s): ServiceState => $s->state, $report->services));
+    }
+
     public function testTheScriptOnlyReads(): void
     {
         $code = (string) preg_replace('/^\s*#.*$/m', '', (string) file_get_contents(self::SCRIPT));
-        preg_match_all('/\b(?:systemctl|docker) ([a-z-]+)/', $code, $calls);
+        preg_match_all('/\b(?:systemctl|docker|incus) ([a-z-]+)/', $code, $calls);
 
-        self::assertSame(['inspect', 'show'], array_values(array_unique($this->sorted($calls[1]))));
-        self::assertDoesNotMatchRegularExpression('/\beval\b|\.Config|\.Env|Environment|ExecStart|logs/', $code);
+        self::assertSame(['inspect', 'query', 'show'], array_values(array_unique($this->sorted($calls[1]))));
+        self::assertDoesNotMatchRegularExpression('/\beval\b|\.Config|\.Env|Environment|ExecStart|logs|-X|--request|expanded|\/config/', $code);
     }
 
     /**

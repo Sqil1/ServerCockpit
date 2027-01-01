@@ -22,7 +22,7 @@ Un administrateur ajoute un site par la page « Sites ». Tous les comptes voien
 
 `SiteAddressGuard` relit toutes les adresses IP du nom de domaine avant chaque connexion. Une seule adresse privée suffit à refuser. La connexion se fait ensuite à l'adresse vérifiée, sans redemander au DNS. Un VPN emploie d'ordinaire des adresses privées, donc déjà refusées. S'il emploie des adresses d'apparence publique, les ajouter dans `APP_SITES_REFUSED_NETWORKS`, dans `.env.local` seulement.
 
-Un service interne se suit par la page « Services ».
+Un service interne se suit par la page « Services et conteneurs ».
 
 ### Commandes
 
@@ -31,19 +31,22 @@ Un service interne se suit par la page « Services ».
 | `php bin/console app:sites:check` | Contrôle tous les sites | toutes les cinq minutes |
 | `php bin/console app:sites:purge` | Efface les résultats de plus de 30 jours. `--dry-run` pour compter | chaque nuit |
 
-## Services
+## Services et conteneurs
 
-L'application ne parle ni à Docker, ni à systemd. Sur le serveur, `server/service-status.sh` écrit un fichier JSON chaque minute. L'application le lit.
+L'application ne parle ni à Docker, ni à Incus, ni à systemd. Sur le serveur, `server/service-status.sh` écrit un fichier JSON chaque minute. L'application le lit.
 
 ```json
-{"version":1,"writtenAt":1800000000,
+{"version":2,"writtenAt":1800000000,
  "systemd":[{"name":"nginx.service","state":"running","startedAt":1799990000,"restarts":0}],
- "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4}]}
+ "docker":[{"name":"exemple-web","state":"failed","startedAt":null,"restarts":4}],
+ "incus":[{"name":"exemple-application","state":"running","startedAt":1799990000,"restarts":null}]}
 ```
 
 États : `running`, `starting`, `degraded`, `stopped`, `failed`, `missing`, `unknown`.
 
-`missing` veut dire que Docker ou systemd a répondu clairement que ce nom n'existe pas. Une réponse incomprise, ou un outil qui ne répond pas, donne `unknown`. Le script n'utilise pas les réglages Docker de root : il interroge le Docker local par défaut.
+`missing` veut dire que Docker, Incus ou systemd a répondu clairement que ce nom n'existe pas. Une réponse incomprise, ou un outil qui ne répond pas, donne `unknown`. Le script n'utilise pas les réglages Docker de root : il interroge le Docker local par défaut.
+
+Docker et Incus ne sont appelés que si la liste les nomme. Pour Incus, le script demande seulement l'état (`incus query local:/1.0/instances/NOM/state`), jamais les réglages ni les variables du conteneur, dans le projet « default ». Il donne à Incus un dossier de réglages vide, effacé à la fin : celui de root n'est ni lu ni modifié. Incus ne compte pas les redémarrages.
 
 Fichier absent, abîmé, avec un champ imprévu, ou vieux de plus de trois minutes : « État inconnu ».
 
@@ -80,7 +83,7 @@ Fichier absent, abîmé, avec un champ imprévu, ou vieux de plus de trois minut
 
 6. Contrôle des sites : adapter le compte et le dossier dans `servercockpit-sites.service` et `servercockpit-sites-purge.service`, puis les installer de la même façon avec leurs minuteurs.
 
-Le script a besoin de root, car lire l'état des conteneurs demande l'accès à Docker. C'est pourquoi il est court, ne reçoit rien de l'application, et n'utilise que `systemctl show` et `docker inspect`.
+Le script a besoin de root, car lire l'état des conteneurs demande l'accès à Docker ou à Incus. C'est pourquoi il est court, ne reçoit rien de l'application, et n'utilise que `systemctl show`, `docker inspect` et `incus query`.
 
 **Retirer** : `systemctl disable --now servercockpit-status.timer`. La page affiche « État inconnu » après trois minutes.
 

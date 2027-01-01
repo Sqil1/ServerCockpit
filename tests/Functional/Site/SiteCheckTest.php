@@ -35,6 +35,44 @@ final class SiteCheckTest extends SiteTestCase
         self::assertSame(0, (int) $this->entityManager()->getConnection()->fetchOne("SELECT COUNT(*) FROM audit_log WHERE action = 'UPDATE'"), 'Un contrôle n\'est pas un geste : rien au journal d\'audit.');
     }
 
+    /**
+     * PostgreSQL range les dates vides à la fin, MySQL au début.
+     */
+    public function testANeverCheckedSiteComesFirst(): void
+    {
+        $this->storeResult($this->createSite('Récent'), ['last_checked_at' => self::NOW - 60]);
+        $this->storeResult($this->createSite('Ancien'), ['last_checked_at' => self::NOW - 600]);
+        $this->createSite('Jamais');
+
+        $names = array_map(static fn (Site $site): string => $site->getName(), static::getContainer()->get(SiteRepository::class)->findToCheck());
+        self::assertSame(['Jamais', 'Ancien', 'Récent'], $names);
+    }
+
+    public function testSitesAreSortedAsInADictionary(): void
+    {
+        foreach (['zèbre', 'Éclair', 'abricot', 'Banane', 'eclat'] as $name) {
+            $this->createSite($name);
+        }
+
+        $names = array_map(static fn (Site $site): string => $site->getName(), static::getContainer()->get(SiteRepository::class)->findByArchived(false));
+        self::assertSame(['abricot', 'Banane', 'Éclair', 'eclat', 'zèbre'], $names);
+    }
+
+    /**
+     * Un entier ordinaire de PostgreSQL s'arrête en janvier 2038.
+     */
+    public function testDatesAfter2038AreAccepted(): void
+    {
+        $now = 2_200_000_000;
+        $site = $this->createSite(watchedSince: $now - 1000);
+        self::mockTime('@'.$now);
+        $this->runCheck(new SiteCheckResult(null, 200, 100, $now + 20 * 365 * 86400));
+
+        $fresh = $this->reload($site);
+        self::assertSame([$now, $now, $now + 20 * 365 * 86400], [$fresh->getLastCheckedAt(), $fresh->getLastSuccessAt(), $fresh->getCertificateExpiresAt()]);
+        self::assertSame(0, static::getContainer()->get(SiteCheckRepository::class)->availability($now, 86400)[$site->getId()]->down);
+    }
+
     public function testPausedAndArchivedSitesAreNotChecked(): void
     {
         $this->storeResult($this->createSite('En pause'), ['is_paused' => 1]);

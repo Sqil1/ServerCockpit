@@ -18,6 +18,10 @@ Encore
     .cleanupOutputBeforeBuild()
     .enableSourceMaps(!Encore.isProduction())
     .enableVersioning(Encore.isProduction())
+    // Les polices sont déjà dans public/fonts, avec leur licence : la page d'erreur s'en sert aussi.
+    .configureCssLoader((options) => {
+        options.url = { filter: (url) => !url.startsWith('/fonts/') };
+    })
     .enableSassLoader();
 
 module.exports = Encore.getWebpackConfig();

@@ -61,7 +61,7 @@ final class PurgeAuditLogCommandTest extends FunctionalTestCase
     public function testMoreLinesThanOneBatch(): void
     {
         $this->entityManager()->getConnection()->executeStatement(
-            "INSERT INTO audit_log (action, created_at) SELECT 'PAGE_VIEW', '2020-01-01' FROM seq_1_to_12000"
+            "INSERT INTO audit_log (action, created_at) SELECT 'PAGE_VIEW', '2020-01-01' FROM generate_series(1, 12000)"
         );
 
         self::assertStringContainsString('12000 visite(s)', $this->purge('2026-12-15'));

@@ -38,7 +38,7 @@ abstract class SiteTestCase extends FunctionalTestCase
         foreach (array_chunk($checks, 1000, true) as $chunk) {
             $rows = [];
             foreach ($chunk as $at => $ok) {
-                $rows[] = \sprintf('(%d, %d, %d, %s, 100, %s)', $site->getId(), $at, $ok, $ok ? 200 : 500, $ok ? 'NULL' : "'wrong_status'");
+                $rows[] = \sprintf('(%d, %d, %s, %s, 100, %s)', $site->getId(), $at, $ok ? 'true' : 'false', $ok ? 200 : 500, $ok ? 'NULL' : "'wrong_status'");
             }
             $this->entityManager()->getConnection()->executeStatement('INSERT INTO site_check (site_id, checked_at, is_ok, status_code, duration_ms, failure) VALUES '.implode(',', $rows));
         }

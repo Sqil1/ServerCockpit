@@ -1,24 +1,32 @@
-{# Page d'erreur de Symfony, au mot près. Seul changement : style et icône dans des fichiers, à cause de la politique CSP.
-   Aucun autre gabarit ni fichier compilé : elle doit s'afficher même quand le reste est en panne. #}
+{# Aucun autre gabarit ni fichier compilé : elle doit s'afficher même quand le reste est en panne.
+   Le style est dans un fichier, à cause de la politique CSP. Ses couleurs sont celles de _tokens.scss : un test le vérifie. #}
+{% set messages = {
+    400: ['Demande refusée', 'La demande envoyée est mal formée. Revenez à la page précédente et réessayez.'],
+    403: ['Accès refusé', 'Votre compte n\'a pas le droit d\'ouvrir cette page. Un administrateur peut changer vos droits.'],
+    404: ['Page introuvable', 'Cette page n\'existe pas, ou n\'existe plus. Vérifiez l\'adresse, ou repartez de l\'accueil.'],
+    405: ['Demande refusée', 'Cette page ne s\'ouvre pas de cette façon. Repartez de l\'accueil.'],
+    429: ['Trop de demandes', 'Attendez une minute, puis réessayez.'],
+    503: ['Application arrêtée', 'Elle est arrêtée pour un moment. Réessayez dans quelques minutes.'],
+} %}
+{% set message = messages[status_code] ?? (status_code < 500
+    ? ['Demande refusée', 'La demande n\'a pas pu être traitée. Repartez de l\'accueil.']
+    : ['L\'application a rencontré une erreur', 'Réessayez dans un instant. Si l\'erreur revient, notez l\'heure et prévenez l\'administrateur : elle est au journal technique du serveur.']) %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="robots" content="noindex,nofollow,noarchive" />
-    <title>An Error Occurred: {{ status_text }}</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="icon" href="{{ app.request.basePath|default('') }}/error.svg" />
-    <link rel="stylesheet" href="{{ app.request.basePath|default('') }}/error.css" />
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>{{ message[0] }} - ServerCockpit</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="{{ app.request.basePath|default('') }}/error.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ app.request.basePath|default('') }}/error.css">
 </head>
 <body>
-<div class="container">
-    <h1>Oops! An Error Occurred</h1>
-    <h2>The server returned a "{{ status_code }} {{ status_text }}".</h2>
-
-    <p>
-        Something is broken. Please let us know what you were doing when this error occurred.
-        We will fix it as soon as possible. Sorry for any inconvenience caused.
-    </p>
-</div>
+<main>
+    <h1>{{ message[0] }}</h1>
+    <p>{{ message[1] }}</p>
+    <p><a href="{{ app.request.basePath|default('') }}/">Revenir à l'accueil</a></p>
+    <h2>Erreur {{ status_code }}</h2>
+</main>
 </body>
 </html>

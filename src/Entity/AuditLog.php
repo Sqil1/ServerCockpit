@@ -179,6 +179,42 @@ class AuditLog
         return $this->description;
     }
 
+    /**
+     * La description à lire. Une page vue est enregistrée avec le nom technique de sa route :
+     * le nom français est choisi à l'affichage, donc les anciennes lignes l'ont aussi.
+     */
+    public function getDescriptionLabel(): ?string
+    {
+        if (AuditAction::PageView->value !== $this->action || 1 !== preg_match('/^(\w+) (\(.*\))$/s', (string) $this->description, $parts)) {
+            return $this->description;
+        }
+
+        return self::labelOfPage($parts[1]).' '.$parts[2];
+    }
+
+    /**
+     * Une route inconnue garde son nom technique : mieux vaut un nom obscur qu'un nom faux.
+     */
+    public static function labelOfPage(string $route): string
+    {
+        return match ($route) {
+            // « app_dashboard », « app_audit_log » et « app_audit_log_show » : noms des premières versions.
+            'dashboard_index', 'app_dashboard' => 'Système',
+            'app_site_index' => 'Sites',
+            'app_site_show' => 'Fiche du site',
+            'app_site_new' => 'Ajouter un site',
+            'app_site_edit' => 'Modifier le site',
+            'app_service_index' => 'Services et conteneurs',
+            'app_audit_log_index', 'app_audit_log' => 'Journal',
+            'app_audit_log_index_show', 'app_audit_log_show' => 'Détail d\'une ligne du journal',
+            'app_user_index' => 'Comptes',
+            'app_user_show' => 'Fiche du compte',
+            'app_user_new' => 'Nouveau compte',
+            'app_user_edit' => 'Modifier le compte',
+            default => $route,
+        };
+    }
+
     public function setDescription(?string $description): static
     {
         $this->description = $description;

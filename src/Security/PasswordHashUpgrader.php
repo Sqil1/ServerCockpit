@@ -36,7 +36,7 @@ final class PasswordHashUpgrader implements PasswordUpgraderInterface
         $connection->transactional(function () use ($connection, $user, $newHashedPassword): void {
             // L'ancienne empreinte dans la condition : un mot de passe changé au même instant n'est pas écrasé.
             $changed = $connection->executeStatement(
-                'UPDATE `user` SET password = ? WHERE id = ? AND password = ?',
+                'UPDATE "user" SET password = ? WHERE id = ? AND password = ?',
                 [$newHashedPassword, $user->getId(), $user->getPassword()],
             );
             if (1 !== $changed) {

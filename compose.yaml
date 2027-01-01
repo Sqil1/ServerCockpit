@@ -19,28 +19,32 @@ services:
         condition: service_healthy
 
   database:
-    image: mariadb:10.11
-    # MARIADB_DATABASE, MARIADB_USER, MARIADB_PASSWORD et MARIADB_ROOT_PASSWORD
+    image: postgres:17-trixie
+    # POSTGRES_DB, POSTGRES_USER et POSTGRES_PASSWORD
     env_file: .env.local
+    environment: &langue
+      # Même tri et mêmes majuscules que la base en ligne : voir server/installer.sh.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=fr"
     volumes:
-      - database_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck: &sante
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      # Par le réseau : pendant la première initialisation, PostgreSQL ne répond qu'en local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
       timeout: 5s
       retries: 40
 
   # Base jetable, en mémoire, réservée aux tests. Valeurs fictives, aucun port ouvert.
   database_test:
-    image: mariadb:10.11
+    image: postgres:17-trixie
     environment:
-      MARIADB_DATABASE: servercockpit_test
-      MARIADB_USER: test
-      MARIADB_PASSWORD: test
-      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      <<: *langue
+      POSTGRES_DB: servercockpit_test
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
     tmpfs:
-      - /var/lib/mysql
+      - /var/lib/postgresql/data
     healthcheck: *sante
 
 volumes:
-  database_data:
+  postgres_data:

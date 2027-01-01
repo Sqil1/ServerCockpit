@@ -42,18 +42,37 @@ final class ScreenTest extends FunctionalTestCase
     public function testMenuDependsOnTheRoleAndMarksTheCurrentPage(): void
     {
         $this->client->loginUser($this->findUser(self::USER));
-        $menu = $this->client->request('GET', '/dashboard/')->filter('.nav-menu a');
+        $menu = $this->client->request('GET', '/dashboard/')->filter('.menu a');
         self::assertSame(['Système', 'Sites', 'Services'], $menu->each(static fn ($link) => trim($link->text())));
 
         $this->client->loginUser($this->findUser(self::ADMIN));
         $crawler = $this->client->request('GET', $this->url('app_user_index'));
-        $menu = $crawler->filter('.nav-menu a');
+        $menu = $crawler->filter('.menu a');
         self::assertSame(['Système', 'Sites', 'Services', 'Journal', 'Comptes'], $menu->each(static fn ($link) => trim($link->text())));
         self::assertSame(
             ['/dashboard/', $this->url('app_site_index'), $this->url('app_service_index'), $this->url('app_audit_log_index'), $this->url('app_user_index')],
             $menu->each(static fn ($link) => $link->attr('href')),
         );
-        self::assertSame(['Comptes'], $crawler->filter('.nav-menu a[aria-current=page]')->each(static fn ($link) => trim($link->text())));
+        self::assertSame(['Comptes'], $crawler->filter('.menu a[aria-current=page]')->each(static fn ($link) => trim($link->text())));
+    }
+
+    /**
+     * La machine et la courbe n'existent qu'avec le script. Tout le reste se lit sans lui.
+     */
+    public function testTheDashboardIsReadableWithoutScript(): void
+    {
+        $this->useMonitoring('/', self::proc());
+        $crawler = $this->client->request('GET', '/dashboard/');
+
+        foreach (['#machine', '#hood', '#controls', '#cpu-curve'] as $scripted) {
+            self::assertNotNull($crawler->filter($scripted)->attr('hidden'), $scripted);
+        }
+        foreach (['#service-list', '#overview', '#sites'] as $always) {
+            self::assertNull($crawler->filter($always)->attr('hidden'), $always);
+        }
+        self::assertNotNull($crawler->filter('#all-measures')->attr('open'));
+        self::assertSelectorTextContains('#all-measures', 'Noyau');
+        self::assertCount(3, $crawler->filter('.levels progress[value]'));
     }
 
     public function testFirstDisplaySaysItIsWaiting(): void

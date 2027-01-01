@@ -91,7 +91,7 @@ final class SiteAddressGuard implements SiteAddressGuardInterface
         // Une seule adresse privée suffit à refuser : sinon, le hasard du DNS déciderait.
         foreach ($addresses as $address) {
             if (false === filter_var($address, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE) || IpUtils::checkIp($address, $refused)) {
-                throw new RefusedAddressException(CheckFailure::PrivateAddress, 'Cette adresse mène à un réseau privé ou local. Un service interne se suit par la page « Services ».');
+                throw new RefusedAddressException(CheckFailure::PrivateAddress, 'Cette adresse mène à un réseau privé ou local. Un service interne se suit par la page « Services et conteneurs ».');
             }
         }
 
