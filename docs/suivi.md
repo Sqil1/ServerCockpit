@@ -4,11 +4,15 @@
 
 - Lots 0 à 6 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
 - Lot 7 en cours, en trois branches qui se suivent : `feature/postgresql`, `feature/etat-incus`, `feature/mise-en-ligne`.
+- Design : fait sur `feature/design`, partie de `feature/etat-incus`. À relire.
+- Mise en ligne : en pause, commitée sur `feature/mise-en-ligne`. Son propre suivi dit où reprendre.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Finir `feature/mise-en-ligne`.
+1. Vous relisez `feature/design`, sur ordinateur et sur un vrai téléphone.
+2. Une fois le design fusionné, mettre `feature/mise-en-ligne` à jour depuis `develop`. Ce fichier peut demander un choix : garder les lignes des deux côtés.
+3. Reprendre la mise en ligne : écrire `installer.sh`.
 
 ## Décisions
 
@@ -44,7 +48,7 @@ Finir `feature/mise-en-ligne`.
 | D27 | Le retour de la migration refuse d'effacer des sites enregistrés | L'ancienne version fonctionne avec ces tables en place | Validée | 5 |
 | D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Validée | 6 |
 | D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Validée | 6 |
-| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Validée | 6 |
+| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Remplacée par D45 | 6 |
 | D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Validée | 6 |
 | D32 | PostgreSQL 17, en développement comme en ligne. Remplace D2 | Le serveur l'utilise déjà | Validée | 7 |
 | D33 | Les cinq anciennes migrations sont remplacées par une seule. Seule exception à la règle « une migration installée ne change jamais » | Aucune version n'a été installée | Validée | 7 |
@@ -53,6 +57,14 @@ Finir `feature/mise-en-ligne`.
 | D36 | Une demande qui contient un octet nul est refusée (réponse 400) | PostgreSQL couperait le texte sans rien dire | Prise | 7 |
 | D37 | Le fichier des services passe en version 2, avec une liste « incus ». L'ancien format est refusé | Un format incompris ne doit jamais dire « En marche ». Rien n'est encore installé | Prise | 7 |
 | D38 | Un conteneur Incus en pause est « Arrêté » ; le nombre de redémarrages reste vide | Incus ne donne pas ce nombre | Prise | 7 |
+| D39 | Un état inconnu est gris, et non plus orange. Il reste compté comme un problème | Gris veut dire « on ne sait pas » ; jamais vert | Prise | Design |
+| D40 | Quand le serveur ne répond plus, tous les tiroirs et toutes les cartes deviennent gris | Un vert ancien serait faux | Prise | Design |
+| D41 | Jusqu'à 12 services, chaque tiroir garde sa place. Au-delà, les plus graves passent devant | Une panne se repère mieux quand les places ne changent pas | Prise | Design |
+| D42 | Les 30 jours d'une carte sont 30 tranches de 24 heures, comptées depuis maintenant. Gardées cinq minutes au plus, refaites à chaque nouveau contrôle | Même calcul que le pourcentage de la page « Sites » ; la page se met à jour toutes les 5 secondes | Prise | Design |
+| D43 | Le bouton « Actualiser » quitte l'accueil. Pause et la fréquence restent | Seuls ces deux réglages sont demandés ; « Reprendre » met à jour tout de suite | Prise | Design |
+| D44 | Le tableau des comptes passe de 12 à 8 colonnes, en réunissant des informations voisines | Rien n'est perdu, et il tient sans défilement | Prise | Design |
+| D45 | La page d'erreur est redessinée, en français, avec son propre style. Un test compare ses valeurs à celles de l'application. Remplace D30 | Elle doit s'afficher même si les fichiers compilés manquent | Prise | Design |
+| D46 | La police Figtree est copiée dans `public/fonts`, avec sa licence, sans nouvelle dépendance | Trois fichiers qui ne changent pas ; la page d'erreur en a besoin aussi | Prise | Design |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
@@ -68,3 +80,4 @@ Finir `feature/mise-en-ligne`.
 - 31 décembre 2026, lot 6 : Symfony 7.4, politique CSP et en-têtes de protection, Stimulus et Turbo retirés. Écrans comparés à ceux de la 6.4, en mode production.
 - 1er janvier 2027, lot 7, étape 1 (0.8.0) : PostgreSQL 17 remplace MariaDB. Différences de majuscules, d'accents, de tri et de dates après 2038 trouvées par des tests, puis corrigées.
 - 1er janvier 2027, lot 7, étape 2 (0.9.0) : conteneurs Incus suivis comme ceux de Docker. Essayé avec un vrai Incus 6.0.4 et un vrai systemd, dans une Debian 13 jetable.
+- 1er janvier 2027, design : accueil avec la machine en 3D, autres pages sobres dans le même style, menu en bas. Contrôlé dans Chrome en mode production à 360, 768, 1280 et 1920 pixels, sans essai sur un vrai téléphone.
