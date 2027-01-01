@@ -2,14 +2,13 @@
 
 ## État
 
-- Lots 0 à 5 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
-- Correction de l'état des conteneurs terminée, sur `feature/etat-conteneurs`, pas encore fusionnée.
-- Lot 6 terminé, sur `feature/symfony-7-4`, qui part de la correction. Pas encore fusionné.
+- Lots 0 à 6 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
+- Lot 7 en cours, en trois branches qui se suivent : `feature/postgresql`, `feature/etat-incus`, `feature/mise-en-ligne`.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et valider les décisions D28 à D31. Ensuite seulement, le plan du lot 7.
+Finir `feature/postgresql`, puis les deux branches suivantes, dans l'ordre.
 
 ## Décisions
 
@@ -43,10 +42,10 @@ Relire et fusionner `feature/etat-conteneurs`, puis `feature/symfony-7-4`, et va
 | D25 | Un contrôle compte jusqu'au suivant, dix minutes au plus ; un échec isolé baisse la disponibilité sans être une panne | Ne jamais compter comme en ligne un temps que personne n'a regardé | Validée | 5 |
 | D26 | Un champ imprévu dans le fichier des services fait tout refuser | Il pourrait s'agir d'un secret recopié par erreur | Validée | 5 |
 | D27 | Le retour de la migration refuse d'effacer des sites enregistrés | L'ancienne version fonctionne avec ces tables en place | Validée | 5 |
-| D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Prise | 6 |
-| D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Prise | 6 |
-| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Prise | 6 |
-| D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Prise | 6 |
+| D28 | Un état est « Introuvable » seulement si l'outil le dit clairement ; toute réponse incomprise est « État inconnu » | Un avertissement de Docker faisait passer tous les conteneurs pour introuvables | Validée | 6 |
+| D29 | La protection des formulaires reste liée à la session | Symfony 7.4 propose une variante sans session : ce serait un changement de sécurité non demandé | Validée | 6 |
+| D30 | La page d'erreur de Symfony est recopiée au mot près, avec son style dans un fichier | La politique CSP interdit tout style écrit dans la page | Validée | 6 |
+| D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Validée | 6 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
