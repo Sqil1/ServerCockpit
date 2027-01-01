@@ -2,20 +2,17 @@
 
 ## État
 
-- Lots 0 à 6 relus et fusionnés dans `develop`. Le script du serveur et les minuteurs sont écrits, pas installés.
-- Lot 7 en cours, en trois branches qui se suivent : `feature/postgresql`, `feature/etat-incus`, `feature/mise-en-ligne`.
-- Design : validé, sur `feature/design`, partie de `feature/etat-incus`. Relecture du code en cours.
-- Mise en ligne : en pause, commitée sur `feature/mise-en-ligne`. Son propre suivi dit où reprendre.
+- Lots 0 à 6, PostgreSQL, Incus et design : relus et fusionnés dans `develop`. Rien n'est installé sur un serveur.
+- Lot 7, étape 3, en cours sur `feature/mise-en-ligne`, mise à jour depuis `develop` le 1er janvier 2027.
 - Aucune étiquette de version.
 
 ## Prochaine action exacte
 
-Écrire `server/installer.sh` sur `feature/mise-en-ligne`, puis essayer tous les scripts de `server/` dans la machine Debian jetable.
+1. Retouches : nom court des services, type affiché, titre « Détail » du Journal.
+2. Écrire `server/installer.sh`, puis essayer tous les scripts de `server/` dans la machine Debian jetable, avec deux fausses applications voisines.
+3. Écrire `docs/INSTALLATION.md` et le rapport du lot.
 
-Travail en pause : ne pas reprendre la mise en ligne sans demande. Aucun de ces scripts n'a encore été essayé. Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, ce qui est accepté sur cette branche seulement. Restent ensuite `docs/INSTALLATION.md` et le rapport du lot.
-1. Vous relisez le code de `feature/design`.
-2. Une fois le design fusionné, mettre `feature/mise-en-ligne` à jour depuis `develop`. Ce fichier peut demander un choix : garder les lignes des deux côtés.
-3. Reprendre la mise en ligne : écrire `installer.sh`.
+Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, sur cette branche seulement.
 
 ## Décisions
 
@@ -55,20 +52,20 @@ Travail en pause : ne pas reprendre la mise en ligne sans demande. Aucun de ces 
 | D31 | HTTPS obligatoire pendant un jour après chaque visite en HTTPS | Valeur de départ de `docs/SECURITE.md` ; un an quand tout est stable | Validée | 6 |
 | D32 | PostgreSQL 17, en développement comme en ligne. Remplace D2 | Le serveur l'utilise déjà | Validée | 7 |
 | D33 | Les cinq anciennes migrations sont remplacées par une seule. Seule exception à la règle « une migration installée ne change jamais » | Aucune version n'a été installée | Validée | 7 |
-| D34 | L'adresse e-mail est enregistrée en minuscules. Le nom d'utilisateur garde ses majuscules, mais « Admin », « ADMIN » et « Ádmin » sont le même nom. La base le refuse aussi | PostgreSQL distingue les majuscules et les accents, MySQL non | Prise | 7 |
-| D35 | Le retour de la première migration refuse d'effacer une base qui contient des données | Revenir avant la première version n'a de sens que sur une base vide | Prise | 7 |
-| D36 | Une demande qui contient un octet nul est refusée (réponse 400) | PostgreSQL couperait le texte sans rien dire | Prise | 7 |
-| D37 | Le fichier des services passe en version 2, avec une liste « incus ». L'ancien format est refusé | Un format incompris ne doit jamais dire « En marche ». Rien n'est encore installé | Prise | 7 |
-| D38 | Un conteneur Incus en pause est « Arrêté » ; le nombre de redémarrages reste vide | Incus ne donne pas ce nombre | Prise | 7 |
-| D39 | Un état inconnu est gris, et non plus orange. Il reste compté comme un problème | Gris veut dire « on ne sait pas » ; jamais vert | Prise | Design |
-| D40 | Quand le serveur ne répond plus, tous les tiroirs et toutes les cartes deviennent gris | Un vert ancien serait faux | Prise | Design |
-| D41 | Jusqu'à 12 services, chaque tiroir garde sa place. Au-delà, les plus graves passent devant | Une panne se repère mieux quand les places ne changent pas | Prise | Design |
-| D42 | Les 30 jours d'une carte sont 30 tranches de 24 heures, comptées depuis maintenant. Gardées cinq minutes au plus, refaites à chaque nouveau contrôle | Même calcul que le pourcentage de la page « Sites » ; la page se met à jour toutes les 5 secondes | Prise | Design |
+| D34 | L'adresse e-mail est enregistrée en minuscules. Le nom d'utilisateur garde ses majuscules, mais « Admin », « ADMIN » et « Ádmin » sont le même nom. La base le refuse aussi | PostgreSQL distingue les majuscules et les accents, MySQL non | Validée | 7 |
+| D35 | Le retour de la première migration refuse d'effacer une base qui contient des données | Revenir avant la première version n'a de sens que sur une base vide | Validée | 7 |
+| D36 | Une demande qui contient un octet nul est refusée (réponse 400) | PostgreSQL couperait le texte sans rien dire | Validée | 7 |
+| D37 | Le fichier des services passe en version 2, avec une liste « incus ». L'ancien format est refusé | Un format incompris ne doit jamais dire « En marche ». Rien n'est encore installé | Validée | 7 |
+| D38 | Un conteneur Incus en pause est « Arrêté » ; le nombre de redémarrages reste vide | Incus ne donne pas ce nombre | Validée | 7 |
+| D39 | Un état inconnu est gris, et non plus orange. Il reste compté comme un problème | Gris veut dire « on ne sait pas » ; jamais vert | Validée | Design |
+| D40 | Quand le serveur ne répond plus, tous les tiroirs et toutes les cartes deviennent gris | Un vert ancien serait faux | Validée | Design |
+| D41 | Jusqu'à 12 services, chaque tiroir garde sa place. Au-delà, les plus graves passent devant | Une panne se repère mieux quand les places ne changent pas | Validée | Design |
+| D42 | Les 30 jours d'une carte sont 30 tranches de 24 heures, comptées depuis maintenant. Gardées cinq minutes au plus, refaites à chaque nouveau contrôle | Même calcul que le pourcentage de la page « Sites » ; la page se met à jour toutes les 5 secondes | Validée | Design |
 | D43 | Le bouton « Actualiser » quitte l'accueil. Pause et la fréquence restent | Seuls ces deux réglages sont demandés ; « Reprendre » met à jour tout de suite | Validée | Design |
 | D44 | Le tableau des comptes passe de 12 à 8 colonnes, en réunissant des informations voisines | Rien n'est perdu, et il tient sans défilement | Validée | Design |
-| D45 | La page d'erreur est redessinée, en français, avec son propre style. Un test compare ses valeurs à celles de l'application. Remplace D30 | Elle doit s'afficher même si les fichiers compilés manquent | Prise | Design |
-| D46 | La police Figtree est copiée dans `public/fonts`, avec sa licence, sans nouvelle dépendance | Trois fichiers qui ne changent pas ; la page d'erreur en a besoin aussi | Prise | Design |
-| D47 | Le nom français d'une page vue est choisi à l'affichage du journal. La base garde le nom technique | Les anciennes lignes deviennent lisibles sans être modifiées | Prise | Design |
+| D45 | La page d'erreur est redessinée, en français, avec son propre style. Un test compare ses valeurs à celles de l'application. Remplace D30 | Elle doit s'afficher même si les fichiers compilés manquent | Validée | Design |
+| D46 | La police Figtree est copiée dans `public/fonts`, avec sa licence, sans nouvelle dépendance | Trois fichiers qui ne changent pas ; la page d'erreur en a besoin aussi | Validée | Design |
+| D47 | Le nom français d'une page vue est choisi à l'affichage du journal. La base garde le nom technique | Les anciennes lignes deviennent lisibles sans être modifiées | Validée | Design |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
