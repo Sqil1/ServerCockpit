@@ -37,7 +37,7 @@
                     <td data-label="Utilisateur">
                         <span class="user-value">{{ log.user ? log.user.email : '-' }}</span>
                     </td>
-                    <td data-label="Description">{{ log.description|default('-')|length > 80 ? log.description|slice(0, 80) ~ '...' : log.description|default('-') }}</td>
+                    <td data-label="Description">{{ log.descriptionLabel|default('-')|length > 80 ? log.descriptionLabel|slice(0, 80) ~ '...' : log.descriptionLabel|default('-') }}</td>
                     <td data-label="Adresse IP">
                         <span class="user-value">{{ log.ipAddress }}</span>
                     </td>
