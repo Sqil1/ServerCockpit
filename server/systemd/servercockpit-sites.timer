@@ -1,3 +1,4 @@
+# Géré par ServerCockpit.
 [Unit]
 Description=Contrôle des sites suivis par ServerCockpit, toutes les cinq minutes
 

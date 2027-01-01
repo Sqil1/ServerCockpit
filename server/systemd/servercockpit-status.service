@@ -1,4 +1,4 @@
-# Écrit l'état des services et des conteneurs pour ServerCockpit. Lecture seule.
+# Géré par ServerCockpit. Écrit l'état des services et des conteneurs. Lecture seule.
 [Unit]
 Description=État des services pour ServerCockpit
 

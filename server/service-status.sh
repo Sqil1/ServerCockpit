@@ -1,5 +1,5 @@
 #!/bin/sh
-# Écrit l'état de quelques services et conteneurs dans un fichier JSON, pour ServerCockpit.
+# Géré par ServerCockpit. Écrit l'état de quelques services et conteneurs dans un fichier JSON.
 #
 # Lecture seule : ce script n'utilise que « systemctl show », « docker inspect » et « incus query ».
 # Il ne demande à ces outils que l'état, la date de démarrage et le nombre de redémarrages.

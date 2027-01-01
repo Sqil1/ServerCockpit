@@ -1,0 +1,17 @@
+# Géré par ServerCockpit. Refait à chaque installation : ne pas modifier à la main.
+[Unit]
+Description=Renouvellement du certificat de ServerCockpit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Slice=servercockpit.slice
+ExecStart=/usr/bin/bash /usr/local/lib/servercockpit/certificat.sh --renouveler
+Nice=10
+TimeoutStartSec=900
+ProtectSystem=strict
+ReadWritePaths=/etc/servercockpit/certificats /run /var/log/nginx /var/lib/nginx
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

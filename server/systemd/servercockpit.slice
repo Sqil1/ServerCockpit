@@ -1,0 +1,12 @@
+# Géré par ServerCockpit. Tout ServerCockpit réuni ne dépasse jamais ces limites.
+[Unit]
+Description=Limites de ServerCockpit
+
+[Slice]
+MemoryHigh=1G
+MemoryMax=1536M
+MemorySwapMax=0
+TasksMax=200
+# Cinq fois moins prioritaire que les autres applications quand le processeur ou le disque est chargé.
+CPUWeight=20
+IOWeight=20

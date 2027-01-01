@@ -1,0 +1,51 @@
+# Géré par ServerCockpit. Refait à chaque installation : ne pas modifier à la main.
+[Unit]
+Description=Pages de ServerCockpit
+After=postgresql.service
+
+[Service]
+Type=notify
+User=servercockpit
+Group=servercockpit
+Slice=servercockpit.slice
+ExecStart=/usr/sbin/php-fpm8.4 --nodaemonize --fpm-config /etc/servercockpit/php-fpm.conf -c /etc/servercockpit/php.ini
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=servercockpit
+RuntimeDirectoryMode=0755
+# ServerCockpit ne voit que ce qui est listé ici. Les fichiers des autres applications n'existent pas pour lui.
+RootDirectory=/var/lib/servercockpit-racine
+MountAPIVFS=yes
+BindLogSockets=yes
+BindReadOnlyPaths=/usr /etc/alternatives /etc/passwd /etc/group /etc/nsswitch.conf /etc/hosts /etc/ssl/certs /etc/ssl/openssl.cnf /etc/localtime /etc/php/8.4/cli/conf.d /etc/php/8.4/mods-available
+BindReadOnlyPaths=-/etc/resolv.conf -/etc/ld.so.cache -/etc/gai.conf -/run/systemd/resolve
+BindReadOnlyPaths=/etc/servercockpit/app.env /etc/servercockpit/php.ini /etc/servercockpit/php-fpm.conf
+BindReadOnlyPaths=/opt/servercockpit /var/lib/servercockpit /run/postgresql
+BindPaths=/var/lib/servercockpit-app
+TemporaryFileSystem=/usr/local:ro
+Environment=PHP_INI_SCAN_DIR=/etc/php/8.4/cli/conf.d
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

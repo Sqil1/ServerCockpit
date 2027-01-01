@@ -1,0 +1,11 @@
+# Géré par ServerCockpit.
+[Unit]
+Description=Renouvellement du certificat de ServerCockpit, chaque jour
+
+[Timer]
+OnCalendar=*-*-* 04:10:00
+RandomizedDelaySec=1h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

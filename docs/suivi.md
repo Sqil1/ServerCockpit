@@ -8,7 +8,9 @@
 
 ## Prochaine action exacte
 
-Finir `feature/mise-en-ligne`.
+Écrire `server/installer.sh` sur `feature/mise-en-ligne`, puis essayer tous les scripts de `server/` dans la machine Debian jetable.
+
+Travail en pause : ne pas reprendre la mise en ligne sans demande. Aucun de ces scripts n'a encore été essayé. Les tests de `ServerScriptsTest` restent rouges tant que `installer.sh` manque, ce qui est accepté sur cette branche seulement. Restent ensuite `docs/INSTALLATION.md` et le rapport du lot.
 
 ## Décisions
 
@@ -68,3 +70,4 @@ Finir `feature/mise-en-ligne`.
 - 31 décembre 2026, lot 6 : Symfony 7.4, politique CSP et en-têtes de protection, Stimulus et Turbo retirés. Écrans comparés à ceux de la 6.4, en mode production.
 - 1er janvier 2027, lot 7, étape 1 (0.8.0) : PostgreSQL 17 remplace MariaDB. Différences de majuscules, d'accents, de tri et de dates après 2038 trouvées par des tests, puis corrigées.
 - 1er janvier 2027, lot 7, étape 2 (0.9.0) : conteneurs Incus suivis comme ceux de Docker. Essayé avec un vrai Incus 6.0.4 et un vrai systemd, dans une Debian 13 jetable.
+- 1er janvier 2027, lot 7, étape 3 (1.0.0), en cours : scripts du VPN, du certificat, de sauvegarde, de restauration et d'archive, réglages nginx et php-fpm, minuteurs. Écrits, pas essayés.

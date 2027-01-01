@@ -1,3 +1,4 @@
+# Géré par ServerCockpit.
 [Unit]
 Description=État des services pour ServerCockpit, chaque minute
 
