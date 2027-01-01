@@ -105,6 +105,7 @@ Si elle pose une question, lisez-la, puis tapez `oui` pour continuer. Toute autr
 | `le certificat n'a pas été obtenu` | Refaites la clé OVH : les droits ou le nom du domaine sont souvent en cause. Puis `sudo ./certificat.sh --cle-ovh` et `sudo ./installer.sh` |
 | `nginx refuse déjà sa configuration` | Le problème existait avant. `sudo nginx -t` dit où |
 | `ServerCockpit est arrêté et retiré de nginx` | Vos autres applications continuent. `sudo journalctl -u servercockpit-web -n 30`, puis relancez |
+| `Incus est installé mais ne répond pas` | `systemctl status incus`. Le redémarrer peut couper vos conteneurs : à faire au bon moment. Puis relancez |
 | La connexion est coupée pendant l'installation | Reconnectez-vous, revenez dans le même dossier, relancez la même commande |
 
 ## 4. Se connecter

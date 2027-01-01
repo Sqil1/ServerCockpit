@@ -8,7 +8,7 @@
 
 ## Prochaine action exacte
 
-1. Relire `docs/prive/rapports/lot-7.md`, puis les décisions D48 à D59.
+1. Relire `docs/prive/rapports/lot-7.md`, puis les décisions D48 à D60.
 2. Fusionner `feature/mise-en-ligne` dans `develop`, puis dans `main` (D10), et étiqueter `v1.0.0`.
 3. Suivre `docs/INSTALLATION.md` sur le serveur, en commençant par `sudo ./installer.sh --verifier`.
 
@@ -76,6 +76,7 @@
 | D57 | La clé publique des sauvegardes est dans `installation.conf`. La clé privée n'est jamais sur le serveur | Un serveur volé ne permet pas de lire les copies | Prise | 7 |
 | D58 | Une archive plus ancienne que la base est refusée ; on revient avec `--retour` | L'ancien programme ne connaît pas la nouvelle base | Prise | 7 |
 | D59 | En ligne, les erreurs vont au journal du système, sans les messages sur le cache | php-fpm jetait les erreurs ; le cache est en lecture seule, ne pas pouvoir y écrire est normal | Prise | 7 |
+| D60 | Si Incus est installé mais ne répond pas en 10 secondes, l'installation s'arrête avant tout changement | Un de ses réseaux pourrait être repris par le VPN | Prise | 7 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique

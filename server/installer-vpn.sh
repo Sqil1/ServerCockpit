@@ -39,10 +39,10 @@ reseaux_utilises() {
         ip -4 -o address show | grep -v " $INTERFACE " | grep -oE "inet $adresse" | cut -d' ' -f2
         ip -4 route show table all | grep -vE "^(default|broadcast|local)|dev $INTERFACE " | grep -oE "^(unreachable |blackhole |throw )?$adresse" | grep -oE "$adresse" || true
         if command -v incus >/dev/null; then
-            incus project list -f csv -c n </dev/null | sed 's/ (current)$//' | while read -r projet; do
-                incus network list --project "$projet" -f csv -c nm </dev/null | sed -n 's/,YES$//p' | while read -r reseau; do
-                    incus network get --project "$projet" "$reseau" ipv4.address </dev/null
-                    incus network get --project "$projet" "$reseau" ipv4.routes </dev/null
+            timeout 10 incus project list -f csv -c n </dev/null | sed 's/ (current)$//' | while read -r projet; do
+                timeout 10 incus network list --project "$projet" -f csv -c nm </dev/null | sed -n 's/,YES$//p' | while read -r reseau; do
+                    timeout 10 incus network get --project "$projet" "$reseau" ipv4.address </dev/null
+                    timeout 10 incus network get --project "$projet" "$reseau" ipv4.routes </dev/null
                 done
             done | grep -oE "$adresse" || true
         fi
@@ -62,6 +62,10 @@ reseau_libre() { # vrai si ce réseau ne croise aucun réseau de la liste
 choisir_reseau() {
     local demande n
     demande=$(reglage VPN_RESEAU)
+    # Sans la réponse d'Incus, un de ses réseaux pourrait être repris par erreur.
+    if command -v incus >/dev/null && ! timeout 10 incus project list -f csv -c n </dev/null >/dev/null 2>&1; then
+        erreur 'Incus est installé mais ne répond pas : impossible de savoir quels réseaux il utilise. Rien n'"'"'a été changé. Voir : systemctl status incus, puis relancez.'
+    fi
     UTILISES=$(reseaux_utilises)
     if [ -n "$demande" ]; then
         [[ $demande =~ ^(10|172|192)\.[0-9]{1,3}\.[0-9]{1,3}\.0/24$ ]] || erreur 'VPN_RESEAU doit ressembler à 10.66.77.0/24.'

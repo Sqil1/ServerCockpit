@@ -99,4 +99,15 @@ final class ServerScriptsTest extends TestCase
         self::assertMatchesRegularExpression('/^DOMAINE=\S+\.example$/m', $settings);
         self::assertMatchesRegularExpression('/^COURRIEL=\S+@\S+\.example$/m', $settings);
     }
+
+    /** Incus bloqué ne doit pas bloquer l'installation sans fin. */
+    public function testEveryCallToIncusHasATimeLimit(): void
+    {
+        $script = (string) file_get_contents(\dirname(__DIR__, 3).'/server/installer-vpn.sh');
+
+        self::assertGreaterThan(0, preg_match_all('/^.*\bincus (?:project|network|query|list) .*$/m', $script, $lines));
+        foreach ($lines[0] as $line) {
+            self::assertStringContainsString('timeout 10 incus ', $line);
+        }
+    }
 }
