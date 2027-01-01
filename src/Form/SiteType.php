@@ -25,7 +25,7 @@ final class SiteType extends AbstractType
             ])
             ->add('url', TextType::class, [
                 'label' => 'Adresse du site',
-                'help' => 'En http ou https, sans mot de passe. Un service interne se suit par la page « Services ».',
+                'help' => 'En http ou https, sans mot de passe. Un service interne se suit par la page « Services et conteneurs ».',
                 'attr' => ['placeholder' => 'https://www.exemple.fr/', 'inputmode' => 'url'],
             ])
             ->add('expectedStatus', IntegerType::class, [

@@ -492,7 +492,7 @@ body:has(.dashboard) {
 .text-muted { color: rgba(255, 255, 255, 0.6); }
 
 // Responsive
-@media (max-width: 1450px) {
+@media (max-width: 1480px) {
   // Cinq entrées de menu : on resserre, puis le menu passe sur sa propre ligne.
   .dashboard-header .header-content {
     gap: 1rem;

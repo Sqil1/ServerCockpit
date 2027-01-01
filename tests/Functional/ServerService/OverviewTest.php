@@ -29,8 +29,10 @@ final class OverviewTest extends SiteTestCase
         $this->writeServices(self::NOW - 30);
         $this->open($this->url('app_service_index'));
 
-        self::assertSame(['En échec', 'En marche'], $this->client->getCrawler()->filter('.state-badge')->each(static fn ($badge) => trim($badge->text())));
+        self::assertSame(['En échec', 'En marche', 'En marche'], $this->client->getCrawler()->filter('.state-badge')->each(static fn ($badge) => trim($badge->text())));
+        self::assertSelectorTextContains('h1', 'Services et conteneurs');
         self::assertSelectorTextContains('main', 'panne.service');
+        self::assertSame(['Service', 'Service', 'Conteneur'], $this->client->getCrawler()->filter('[data-label=Type]')->each(static fn ($cell) => trim($cell->text())));
         self::assertSelectorNotExists('main form, main button');
     }
 
@@ -62,7 +64,7 @@ final class OverviewTest extends SiteTestCase
         $crawler = $this->open('/dashboard/');
         self::assertSame($names, $crawler->filter('#overview [data-list] [data-field=name]')->each(static fn ($name) => $name->text()));
         self::assertSelectorTextContains('#overview', '2 sites en ligne sur 4, 1 en pause');
-        self::assertSelectorTextContains('#overview', '1 service en marche sur 2');
+        self::assertSelectorTextContains('#overview', 'Services et conteneurs : 2 en marche sur 3');
 
         $this->open($this->url('dashboard_api_system_stats'));
         $overview = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR)['overview'];
@@ -71,7 +73,7 @@ final class OverviewTest extends SiteTestCase
 
     public function testNothingToReport(): void
     {
-        file_put_contents($this->file, json_encode(['version' => 1, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => []]));
+        file_put_contents($this->file, json_encode(['version' => 2, 'writtenAt' => self::NOW, 'systemd' => [], 'docker' => [], 'incus' => []]));
         $this->open('/dashboard/');
 
         self::assertSelectorTextContains('#overview', 'Aucun problème');
@@ -91,10 +93,11 @@ final class OverviewTest extends SiteTestCase
     private function writeServices(int $writtenAt): void
     {
         file_put_contents($this->file, json_encode([
-            'version' => 1,
+            'version' => 2,
             'writtenAt' => $writtenAt,
             'systemd' => [['name' => 'nginx.service', 'state' => 'running', 'startedAt' => self::NOW - 7200, 'restarts' => 0], ['name' => 'panne.service', 'state' => 'failed', 'startedAt' => null, 'restarts' => 3]],
             'docker' => [],
+            'incus' => [['name' => 'instance-fictive', 'state' => 'running', 'startedAt' => self::NOW - 60, 'restarts' => null]],
         ]));
     }
 }

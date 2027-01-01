@@ -9,7 +9,7 @@ use App\Enum\ServiceState;
 final class ServiceStatus
 {
     /**
-     * @param 'systemd'|'docker' $kind
+     * @param 'systemd'|'docker'|'incus' $kind
      */
     public function __construct(
         public readonly string $kind,
@@ -18,5 +18,10 @@ final class ServiceStatus
         public readonly ?int $startedAt,
         public readonly ?int $restarts,
     ) {
+    }
+
+    public function kindLabel(): string
+    {
+        return 'systemd' === $this->kind ? 'Service' : 'Conteneur';
     }
 }

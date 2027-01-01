@@ -8,7 +8,7 @@
 
 ## Prochaine action exacte
 
-Finir `feature/postgresql`, puis les deux branches suivantes, dans l'ordre.
+Finir `feature/mise-en-ligne`.
 
 ## Décisions
 
@@ -51,6 +51,8 @@ Finir `feature/postgresql`, puis les deux branches suivantes, dans l'ordre.
 | D34 | L'adresse e-mail est enregistrée en minuscules. Le nom d'utilisateur garde ses majuscules, mais « Admin », « ADMIN » et « Ádmin » sont le même nom. La base le refuse aussi | PostgreSQL distingue les majuscules et les accents, MySQL non | Prise | 7 |
 | D35 | Le retour de la première migration refuse d'effacer une base qui contient des données | Revenir avant la première version n'a de sens que sur une base vide | Prise | 7 |
 | D36 | Une demande qui contient un octet nul est refusée (réponse 400) | PostgreSQL couperait le texte sans rien dire | Prise | 7 |
+| D37 | Le fichier des services passe en version 2, avec une liste « incus ». L'ancien format est refusé | Un format incompris ne doit jamais dire « En marche ». Rien n'est encore installé | Prise | 7 |
+| D38 | Un conteneur Incus en pause est « Arrêté » ; le nombre de redémarrages reste vide | Incus ne donne pas ce nombre | Prise | 7 |
 | D7 | Symfony 7.4 avant la mise en ligne | 6.4 ne reçoit plus que des correctifs de sécurité, jusqu'en novembre 2027 | Validée | 6 |
 
 ## Historique
@@ -65,3 +67,4 @@ Finir `feature/postgresql`, puis les deux branches suivantes, dans l'ordre.
 - 31 décembre 2026, correction 0.6.1 : le script ne mélange plus les avertissements de Docker et ses réponses. Unité essayée avec un vrai systemd et un vrai Docker, dans une machine jetable.
 - 31 décembre 2026, lot 6 : Symfony 7.4, politique CSP et en-têtes de protection, Stimulus et Turbo retirés. Écrans comparés à ceux de la 6.4, en mode production.
 - 1er janvier 2027, lot 7, étape 1 (0.8.0) : PostgreSQL 17 remplace MariaDB. Différences de majuscules, d'accents, de tri et de dates après 2038 trouvées par des tests, puis corrigées.
+- 1er janvier 2027, lot 7, étape 2 (0.9.0) : conteneurs Incus suivis comme ceux de Docker. Essayé avec un vrai Incus 6.0.4 et un vrai systemd, dans une Debian 13 jetable.

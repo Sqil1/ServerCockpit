@@ -61,15 +61,14 @@ final class OverviewBuilder
         $servicesUrl = $this->urlGenerator->generate('app_service_index');
         if (null !== $report->problem) {
             $unknown = ServiceState::Unknown;
-            $problems[] = $this->problem('Services du serveur', 'Services', $unknown->label(), $unknown->tone(), $unknown->icon(), $report->problem, $servicesUrl);
+            $problems[] = $this->problem('Services et conteneurs', 'Services', $unknown->label(), $unknown->tone(), $unknown->icon(), $report->problem, $servicesUrl);
         } else {
             foreach ($report->services as $service) {
                 if (ServiceState::Running === $service->state) {
                     ++$running;
                     continue;
                 }
-                $kind = 'docker' === $service->kind ? 'Conteneur' : 'Service';
-                $problems[] = $this->problem($service->name, $kind, $service->state->label(), $service->state->tone(), $service->state->icon(), '', $servicesUrl);
+                $problems[] = $this->problem($service->name, $service->kindLabel(), $service->state->label(), $service->state->tone(), $service->state->icon(), '', $servicesUrl);
             }
         }
 
@@ -81,9 +80,9 @@ final class OverviewBuilder
             'problems' => $problems,
             'sites' => $this->sitesText($online, \count($sites) - $paused, $paused),
             'services' => match (true) {
-                null !== $report->problem => 'Services : état inconnu.',
-                [] === $report->services => 'Aucun service suivi.',
-                default => \sprintf('%d %s en marche sur %d.', $running, $running > 1 ? 'services' : 'service', \count($report->services)),
+                null !== $report->problem => 'Services et conteneurs : état inconnu.',
+                [] === $report->services => 'Aucun service ni conteneur suivi.',
+                default => \sprintf('Services et conteneurs : %d en marche sur %d.', $running, \count($report->services)),
             },
         ];
     }

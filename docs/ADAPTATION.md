@@ -30,5 +30,5 @@ Ce fichier l'emporte sur les fichiers généraux de `docs/`.
 ## Ajouté
 
 - **Lire `/proc` depuis un conteneur** : le réseau et le disque vus depuis un conteneur sont ceux du conteneur, pas ceux de l'hôte. Le `/proc` de l'hôte se monte en lecture seule. Le réseau de l'hôte se lit alors dans `1/net/dev`, car `net` renvoie vers le processus qui lit. Le chemin du disque doit être réglable.
-- **Socket Docker** : y donner accès revient à donner les droits root sur le serveur. L'application lit donc un fichier écrit par un script du serveur, qui ne regarde qu'une liste fermée de noms (lot 5).
-- **Page « Sites »** : une adresse saisie que le serveur va interroger permet de viser le réseau interne, VPN compris. Refuser les adresses privées à chaque contrôle et à chaque redirection, limiter le temps et la lecture. Un service interne se suit par la page « Services ».
+- **Socket Docker ou Incus** : y donner accès revient à donner les droits root sur le serveur. L'application lit donc un fichier écrit par un script du serveur, qui ne regarde qu'une liste fermée de noms (lot 5).
+- **Page « Sites »** : une adresse saisie que le serveur va interroger permet de viser le réseau interne, VPN compris. Refuser les adresses privées à chaque contrôle et à chaque redirection, limiter le temps et la lecture. Un service interne se suit par la page « Services et conteneurs ».

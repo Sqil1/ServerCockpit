@@ -1,8 +1,9 @@
 #!/bin/sh
-# Écrit l'état de quelques services dans un fichier JSON, pour la page « Services » de ServerCockpit.
+# Écrit l'état de quelques services et conteneurs dans un fichier JSON, pour ServerCockpit.
 #
-# Lecture seule : ce script n'utilise que « systemctl show » et « docker inspect ».
+# Lecture seule : ce script n'utilise que « systemctl show », « docker inspect » et « incus query ».
 # Il ne demande à ces outils que l'état, la date de démarrage et le nombre de redémarrages.
+# Docker et Incus ne sont appelés que si la liste les nomme : aucun des deux n'est exigé.
 #
 # Usage : service-status.sh [LISTE] [FICHIER]
 set -eu
@@ -112,11 +113,40 @@ read_docker() {
     print_service "$wanted" "$state" "$started" "$restarts"
 }
 
+# Une valeur de premier niveau dans la réponse d'Incus, qui met une valeur par ligne. Vide si elle manque ou si elle
+# est donnée deux fois. Les noms choisis dans le conteneur (réseau, disque) sont plus profonds, donc jamais lus.
+instance_value() {
+    printf '%s\n' "$answer" | sed -n "s/^\t\"$1\": \"\([A-Za-z0-9:.+-]*\)\",\{0,1\}\$/\1/p" | awk 'NR == 1 { value = $0 } END { if (NR == 1) print value }'
+}
+
+read_incus() {
+    # Cette adresse ne donne que l'état. Ni réglage, ni variable du conteneur : ils sont à une autre adresse.
+    if ! answer=$(timeout 5 incus query "local:/1.0/instances/$1/state" </dev/null 2>"$errors"); then
+        # « missing » seulement si Incus le dit, pour ce nom exactement.
+        if grep -Fxq "Error: Failed to fetch instance \"$1\" in project \"default\": Instance not found" "$errors"; then
+            print_service "$1" missing null null
+        else
+            print_service "$1" unknown null null
+        fi
+        return
+    fi
+    case "$(instance_value status)" in
+        Running | Ready) state=running ;;
+        Starting) state=starting ;;
+        Stopped | Stopping | Frozen | Freezing | Aborting) state=stopped ;;
+        Error) state=failed ;;
+        *) state=unknown ;;
+    esac
+    # Incus ne compte pas les redémarrages.
+    print_service "$1" "$state" "$(to_seconds "$(instance_value started_at)")" null
+}
+
 # Toute la liste est vérifiée avant la première commande.
 [ -r "$LIST" ] || { echo "Liste illisible : $LIST" >&2; exit 1; }
 number=0
 systemd_names=''
 docker_names=''
+incus_names=''
 while read -r kind name extra || [ -n "$kind" ]; do
     number=$((number + 1))
     case "$kind" in '' | '#'*) continue ;; esac
@@ -127,7 +157,8 @@ while read -r kind name extra || [ -n "$kind" ]; do
     case "$kind" in
         systemd) systemd_names="$systemd_names $name" ;;
         docker) docker_names="$docker_names $name" ;;
-        *) echo "« systemd » ou « docker » attendu, ligne $number de la liste." >&2; exit 1 ;;
+        incus) incus_names="$incus_names $name" ;;
+        *) echo "« systemd », « docker » ou « incus » attendu, ligne $number de la liste." >&2; exit 1 ;;
     esac
 done <"$LIST"
 
@@ -147,19 +178,27 @@ print_all() {
 }
 
 # Écrit à côté, puis renomme : un lecteur voit l'ancien fichier ou le nouveau, jamais une moitié.
-errors=$(mktemp)
-trap 'rm -f "$errors"' EXIT
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+errors=$work/errors
+# Incus veut écrire ses réglages : ce dossier vide disparaît à la fin. Les réglages de root ne sont ni lus ni touchés.
+INCUS_CONF=$work/incus
+export INCUS_CONF
+mkdir "$INCUS_CONF"
 temporary=$(mktemp "$OUTPUT.XXXXXX")
-trap 'rm -f "$errors" "$temporary"' EXIT
+trap 'rm -rf "$work" "$temporary"' EXIT
 trap 'exit 1' HUP INT TERM
 {
     # La date est prise au début : si la lecture traîne, le fichier paraît plus vieux, pas plus récent.
-    printf '{"version":1,"writtenAt":%s,"systemd":[' "$(date +%s)"
+    printf '{"version":2,"writtenAt":%s,"systemd":[' "$(date +%s)"
     # shellcheck disable=SC2086
     print_all read_systemd $systemd_names
     printf '],"docker":['
     # shellcheck disable=SC2086
     print_all read_docker $docker_names
+    printf '],"incus":['
+    # shellcheck disable=SC2086
+    print_all read_incus $incus_names
     printf ']}\n'
 } >"$temporary"
 chmod 644 "$temporary"

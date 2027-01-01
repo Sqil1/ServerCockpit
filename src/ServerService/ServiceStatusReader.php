@@ -9,16 +9,17 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Lit le fichier écrit sur le serveur par server/service-status.sh. L'application ne parle ni à Docker ni à systemd.
+ * Lit le fichier écrit sur le serveur par server/service-status.sh. L'application ne parle ni à Docker, ni à Incus, ni à systemd.
  *
  * Au moindre doute, l'état est inconnu : une valeur ancienne ou imprévue ne doit jamais dire « En marche ».
  */
 final class ServiceStatusReader
 {
     public const MAX_AGE = 180;
+    private const VERSION = 2;
     private const MAX_CLOCK_SHIFT = 60;
     private const MAX_BYTES = 256 * 1024;
-    private const KINDS = ['systemd', 'docker'];
+    private const KINDS = ['systemd', 'docker', 'incus'];
 
     public function __construct(
         #[Autowire(env: 'resolve:APP_SERVICES_FILE')]
@@ -62,7 +63,7 @@ final class ServiceStatusReader
         $this->expect(\strlen($content) <= self::MAX_BYTES);
         $data = json_decode($content, true, 8, \JSON_THROW_ON_ERROR);
         $this->expect(\is_array($data) && $this->hasExactly($data, ['version', 'writtenAt', ...self::KINDS]));
-        $this->expect(1 === $data['version'] && \is_int($data['writtenAt']) && $data['writtenAt'] > 0 && $data['writtenAt'] <= $now + self::MAX_CLOCK_SHIFT);
+        $this->expect(self::VERSION === $data['version'] && \is_int($data['writtenAt']) && $data['writtenAt'] > 0 && $data['writtenAt'] <= $now + self::MAX_CLOCK_SHIFT);
 
         $services = [];
         foreach (self::KINDS as $kind) {
@@ -78,7 +79,7 @@ final class ServiceStatusReader
     }
 
     /**
-     * @param 'systemd'|'docker' $kind
+     * @param 'systemd'|'docker'|'incus' $kind
      */
     private function parseService(string $kind, mixed $row, int $now): ServiceStatus
     {

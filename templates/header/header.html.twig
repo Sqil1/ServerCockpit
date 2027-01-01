@@ -16,7 +16,7 @@
             <nav class="nav-menu" aria-label="Menu principal">
                 {{ _self.link(path('dashboard_index'), 'fa-tachometer-alt', 'Système', route starts with 'dashboard_') }}
                 {{ _self.link(path('app_site_index'), 'fa-globe', 'Sites', route starts with 'app_site_') }}
-                {{ _self.link(path('app_service_index'), 'fa-server', 'Services', route starts with 'app_service_') }}
+                {{ _self.link(path('app_service_index'), 'fa-server', 'Services et conteneurs', route starts with 'app_service_') }}
                 {% if is_granted('ROLE_ADMIN') %}
                     {{ _self.link(path('app_audit_log_index'), 'fa-file-alt', 'Journal', route starts with 'app_audit_log_') }}
                     {{ _self.link(path('app_user_index'), 'fa-gear', 'Comptes', route starts with 'app_user_') }}
