@@ -272,7 +272,10 @@ pause_application() {
 
 reprise_application() {
     local u
-    systemctl reset-failed servercockpit-web.service 2>/dev/null || true
+    # systemd refuse un service démarré plus de cinq fois en dix secondes : des relances rapprochées n'y changent rien.
+    for u in servercockpit-web.service servercockpit-status.service servercockpit-sites.timer servercockpit-purge.timer servercockpit-sauvegarde.timer; do
+        systemctl reset-failed "$u" 2>/dev/null || true
+    done
     systemctl start servercockpit-web.service
     for u in servercockpit-sites servercockpit-purge servercockpit-sauvegarde; do
         if systemctl is-enabled -q "$u.timer" 2>/dev/null; then systemctl start "$u.timer"; fi

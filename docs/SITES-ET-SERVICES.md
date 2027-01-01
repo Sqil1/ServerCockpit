@@ -54,36 +54,11 @@ Fichier absent, abîmé, avec un champ imprévu, ou vieux de plus de trois minut
 
 ## Installation sur le serveur
 
-À faire par le propriétaire, en root. Rien n'est installé automatiquement.
+`server/installer.sh` met tout en place : voir `docs/INSTALLATION.md`. Ensuite :
 
-1. Copier le script, dans un endroit que l'application ne peut pas modifier :
-
-   ```
-   install -d -m 755 /usr/local/lib/servercockpit /etc/servercockpit
-   install -m 755 server/service-status.sh /usr/local/lib/servercockpit/
-   install -m 644 server/services.example.list /etc/servercockpit/services.list
-   ```
-
-2. Écrire les vrais noms dans `/etc/servercockpit/services.list`. Ce fichier reste sur le serveur.
-
-3. Installer et lancer le minuteur :
-
-   ```
-   install -m 644 server/systemd/servercockpit-status.* /etc/systemd/system/
-   systemctl daemon-reload
-   systemctl enable --now servercockpit-status.timer
-   ```
-
-4. Vérifier : `systemctl start servercockpit-status.service`, puis `cat /var/lib/servercockpit/services.json`.
-
-5. Si l'application est dans un conteneur, monter **le dossier**, en lecture seule. Monter le fichier seul ne marche pas : il est remplacé chaque minute, et le conteneur garderait l'ancien.
-
-   ```yaml
-   volumes:
-     - /var/lib/servercockpit:/var/lib/servercockpit:ro
-   ```
-
-6. Contrôle des sites : adapter le compte et le dossier dans `servercockpit-sites.service` et `servercockpit-sites-purge.service`, puis les installer de la même façon avec leurs minuteurs.
+1. Écrire les vrais noms dans `/etc/servercockpit/services.list`. Ce fichier reste sur le serveur, et une mise à jour ne le change pas.
+2. Attendre une minute, ou lancer `sudo systemctl start servercockpit-status.service`.
+3. Vérifier : `cat /var/lib/servercockpit/services.json`.
 
 Le script a besoin de root, car lire l'état des conteneurs demande l'accès à Docker ou à Incus. C'est pourquoi il est court, ne reçoit rien de l'application, et n'utilise que `systemctl show`, `docker inspect` et `incus query`.
 

@@ -294,8 +294,9 @@ remettre() {
     fi
     poser_systeme "$VERSIONS/$1/server" >/dev/null
     pointer "$1"
-    systemctl start servercockpit-status.service
     reprise_application
+    # Après les pages : sinon ServerCockpit se dirait lui-même arrêté, pendant une minute.
+    systemctl start servercockpit-status.service
     brancher_nginx
     verifier_sante
 }
@@ -444,8 +445,9 @@ installer() {
     trap 'exit 130' INT TERM HUP
     basculer
     systemctl enable -q servercockpit-web.service
-    systemctl start servercockpit-status.service
     reprise_application
+    # Après les pages : sinon ServerCockpit se dirait lui-même arrêté, pendant une minute.
+    systemctl start servercockpit-status.service
     brancher_nginx
     verifier_sante || erreur 'ServerCockpit ne répond pas correctement.'
     if [ -f "$ETAT/en-cours" ]; then mv -f "$ETAT/en-cours" "$ETAT/precedente"; fi

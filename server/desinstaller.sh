@@ -51,6 +51,8 @@ effacer_services() {
     systemctl disable -q --now servercockpit-web.service
     for nom in "$@"; do if [[ $nom = *.service ]]; then systemctl stop "$nom"; fi; done
     for nom in "$@"; do rm -f "/etc/systemd/system/$nom"; done
+    # La date du dernier passage de chaque minuteur, gardée par systemd.
+    rm -f /var/lib/systemd/timers/stamp-servercockpit-*.timer
     systemctl daemon-reload
 }
 

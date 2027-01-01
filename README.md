@@ -4,6 +4,8 @@ Surveille un serveur Linux personnel depuis une page web : processeur, mémoire,
 
 Symfony 7.4, PHP 8.2 ou plus, PostgreSQL 17, Webpack Encore.
 
+Pour l'installer sur un serveur : `docs/INSTALLATION.md`. La suite de cette page sert à développer.
+
 ## Installer pour développer
 
 Il faut Git et Docker, sous Linux ou dans WSL sous Windows. PHP, Node et la base tournent dans des conteneurs.
