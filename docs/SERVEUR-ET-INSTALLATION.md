@@ -57,8 +57,8 @@ Le nom de l'archive contient la date et le numéro du commit. Chaque version a s
 
 ## 6. Sauvegardes
 
-- [ ] Chaque jour, et avant chaque installation.
-- [ ] Chiffrées sur le serveur avec une clé publique (`age`). La clé privée est ailleurs.
+- [x] Chaque jour, et avant chaque installation.
+- [x] Chiffrées sur le serveur avec une clé publique (`age`). La clé privée est ailleurs.
 - [ ] Copiées dans un autre centre de données, taille comparée après l'envoi.
 - [ ] Les clés de l'application ne sont pas dedans.
 - [ ] Alerte si la dernière sauvegarde réussie a plus de 26 heures.

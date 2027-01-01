@@ -78,7 +78,7 @@ demander_accord() {
 # Lit un réglage sans exécuter le fichier.
 reglage() {
     local fichier=$REGLAGES/installation.conf
-    [ -f "$fichier" ] || erreur "$fichier manque. Partez de server/installation.example.conf."
+    [ -f "$fichier" ] || erreur "$fichier manque. Il est créé par la première installation : voir docs/INSTALLATION.md."
     sed -n "s/^$1=//p" "$fichier" | tail -n 1
 }
 
